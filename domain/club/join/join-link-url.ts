@@ -69,6 +69,25 @@ export function buildClubJoinUrl(input: {
 }
 
 /**
+ * 【追加】確認メールに入れる、メール確認ページのURLを作る。
+ * Authの確認用トークン(ハッシュ)を、クエリに入れる。確認の処理は、ページ上のボタン(POST)で行う(J4)。
+ * @param input origin・Authの確認用トークン。
+ * @returns メール確認ページのURL。
+ */
+export function buildClubJoinConfirmationUrl(input: {
+  origin: string; // resolveClubJoinOriginの戻り値
+  confirmationTokenHash: string; // Authが発行した、確認用のトークン(ハッシュ)
+}): string {
+  const url = new URL("/club-join/confirm", input.origin); // URLを組み立てる標準のコンストラクタ
+
+  url.search = new URLSearchParams({ // クエリ文字列を作る標準のクラス
+    token_hash: input.confirmationTokenHash,
+  }).toString();
+
+  return url.toString();
+}
+
+/**
  * URLをQRコードにするための、SVGのパスを作る。
  * 横に並ぶ黒いモジュールは、1本の線にまとめる(文字数を減らす)。
  * @param text QRコードにする文字列(参加リンクのURL)。

@@ -293,7 +293,7 @@ export async function revokeClubJoinLink(
 }
 
 /**
- * トークンのハッシュから、いま、使える参加リンクを探す。読取りのみ。
+ * トークンのハッシュから、いま、使える参加リンクをDBから探す。読取りのみ。
  * 無効化・期限切れのリンクは、見つからない(nullを返す)。
  * @param input トークンのハッシュ(・現在日時)。
  * @returns リンクとクラブの情報。使えなければnull。
@@ -636,4 +636,32 @@ export async function findActiveClubJoinLinkForOwner(
 
     return { outcome: "FOUND" as const, link };
   });
+}
+
+/**
+ * 【追加】メール確認の前の申請を、取り消す(期限切れにする)。確認メールを送れなかったときの後始末に使う。
+ * 状態が、メール確認待ちで、クラブとAuthユーザーが一致するときだけ、更新する。
+ * @param input 申請id・クラブid・確認前のAuthユーザーid。
+ * @returns 取り消したらtrue。条件に合わなければfalse。
+ */
+export async function cancelClubJoinRequestBeforeConfirmation(input: {
+  requestId: string; // 申請のid
+  clubId: string; // クラブのid(他のクラブの申請は、触れない)
+  authUserId: string; // 申請のAuthユーザーのid
+}): Promise<boolean> {
+  assertUuid(input.requestId); // UUIDの形式を検査する関数
+  assertUuid(input.clubId);
+  assertUuid(input.authUserId);
+
+  const result = await prisma.clubJoinRequest.updateMany({ // 条件に合う行を更新するPrismaのメソッド
+    where: {
+      id: input.requestId,
+      clubId: input.clubId,
+      authUserId: input.authUserId,
+      status: "AWAITING_EMAIL_CONFIRMATION", // 確認前のものだけ
+    },
+    data: { status: "EXPIRED" },
+  });
+
+  return result.count === 1;
 }

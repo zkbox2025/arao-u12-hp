@@ -7,7 +7,8 @@ const FORM_TYPES = ["CONTACT", "SESSION_APPLICATION"] as const;
 
 
 export function parseFormType(value: string): FormType | null {
-  if (FORM_TYPES.includes(value as FormType)) {
+  // 【修正】FormTypeに値が増えても(参加リンクの回数制限用)、メール通知設定の対象は2種類のまま
+  if ((FORM_TYPES as readonly string[]).includes(value)) {
     return value as FormType;
   }
 

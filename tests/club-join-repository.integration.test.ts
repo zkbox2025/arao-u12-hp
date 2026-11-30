@@ -209,6 +209,39 @@ describeDatabase("参加リンク・申請のRepository", () => { // DB結合テ
       }
     });
 
+    it("【追加】確認前の申請を取り消せる(確認待ちで、クラブ・Authユーザーが一致する場合だけ)", async () => { // 確認メール失敗時の後始末
+      const club = await createClub();
+      const other = await createClub();
+      const link = await createLink(club);
+      const authUserId = randomUUID();
+      const created = await repository.createClubJoinRequest({
+        linkId: link,
+        clubId: club.clubId,
+        authUserId,
+        email: "cancel@example.test",
+        name: "取消",
+        now,
+      });
+      expect(created.outcome).toBe("CREATED");
+      const requestId = created.outcome === "CREATED" ? created.request.id : "";
+
+      expect(await repository.cancelClubJoinRequestBeforeConfirmation({ requestId, clubId: other.clubId, authUserId })).toBe(false); // 他のクラブ
+      expect(await repository.cancelClubJoinRequestBeforeConfirmation({ requestId, clubId: club.clubId, authUserId: randomUUID() })).toBe(false); // 別のAuthユーザー
+      expect(await repository.cancelClubJoinRequestBeforeConfirmation({ requestId, clubId: club.clubId, authUserId })).toBe(true);
+      expect(await repository.cancelClubJoinRequestBeforeConfirmation({ requestId, clubId: club.clubId, authUserId })).toBe(false); // 2回目は、対象外
+      expect((await db.clubJoinRequest.findUniqueOrThrow({ where: { id: requestId } })).status).toBe("EXPIRED");
+
+      const again = await repository.createClubJoinRequest({
+        linkId: link,
+        clubId: club.clubId,
+        authUserId: randomUUID(),
+        email: "cancel@example.test",
+        name: "取消",
+        now,
+      });
+      expect(again.outcome).toBe("CREATED"); // 取り消し後は、同じメールで、再申請できる
+    });
+
     it("トークンのハッシュの形式が不正なら、例外にする", async () => { // 入力の検証
       const club = await createClub();
       await expect(
