@@ -96,7 +96,7 @@ model FormSubmissionLog {
   @@index([formType, emailHash, contentHash, createdAt])
 }
 
-//問い合わせ・体験/見学のメール通知先設定
+//問い合わせ・体験/見学、アプリ参加のメール通知先設定
 model FormNotificationSetting {
   formType  FormType @id
   emails    String
@@ -959,6 +959,7 @@ enum FaqCategory {
 enum FormType {
   CONTACT
   SESSION_APPLICATION
+  CLUB_JOIN_APPLICATION
 }
 
 enum FormSubmissionResult {
