@@ -13,6 +13,12 @@ import {
 } from "next/server";
 
 import {
+  CLUB_JOIN_CONFIRM_COOKIE_NAME,//【追加】確認メールの背景データを入れるCookieの名前
+  createClubJoinConfirmContext,//【追加】確認メールのクエリ(token_hash)から背景データを作る関数
+  getClubJoinConfirmCookieOptions,//【追加】確認メールのCookieの属性(httpOnly・30分など)を返す関数
+  serializeClubJoinConfirmContext,//【追加】確認メールの背景データをCookieに入れる文字列にする関数
+} from "@/src/infrastructure/security/club-join-confirm-context";
+import {
   CLUB_JOIN_CONTEXT_COOKIE_NAME,//【追加】参加リンクの背景データを入れるCookieの名前("club-join-context")
   createClubJoinContext,//【追加】参加リンクのクエリ(clubSlug・token)から背景データを作る関数
   getClubJoinContextCookieOptions,//【追加】参加リンクのCookieの属性(httpOnly・30分など)を返す関数
@@ -111,6 +117,58 @@ async function handleClubJoinEntry(
 }
 
 /**
+ * 【追加】参加申請の確認メールのリンク(/club-join/confirm)の入口の処理。
+ * URLの token_hash を検証し、30分のCookieに移して、クエリのないURLへ転送する(URLにトークンを残さない)。
+ * リンクを開いただけでは、確認は完了しない(ページ上のボタンのPOSTで、確認する)。
+ * @param request 受信リクエスト。
+ * @returns クエリのないURLの表示・POSTはそのまま通し、クエリ付きのGETは、Cookieを設定して転送する。
+ */
+async function handleClubJoinConfirmEntry(
+  request: NextRequest, // 受信リクエストを表すNextの型
+): Promise<NextResponse> {
+  const query = request.nextUrl.searchParams;
+  const isCleanGet = (
+    request.method === "GET" &&
+    (
+      query.size === 0 ||
+      (query.size === 1 && query.get("error") === "invalid-link")//固定エラーのクエリ
+    )
+  );
+  const response = await updateSession(request);//ログイン状態(セッション)を最新に更新する関数
+
+  protectInvitationResponse(response);//キャッシュ・リファラーを止める関数
+
+  if (request.method !== "GET" || isCleanGet) {
+    // クエリのないURLは、トークンを含まない。POSTのOriginが"null"にならないよう、同じサイト内だけ許す
+    response.headers.set("Referrer-Policy", "same-origin");
+    return response;
+  }
+
+  const context = createClubJoinConfirmContext(query);//確認メールのクエリから背景データを作る関数
+  const destination = request.nextUrl.clone();//URLをコピーして
+  destination.search = "";//クエリを消す
+  destination.hash = "";//ハッシュも消す
+
+  if (!context) {
+    destination.searchParams.set("error", "invalid-link");//固定エラーのクエリを設定する
+  }
+
+  const redirect = NextResponse.redirect(destination);//転送のレスポンスを作る
+  copySessionCookies(response, redirect);//セッションCookieを引き継ぐ関数
+  const cookieOptions = getClubJoinConfirmCookieOptions();//Cookieの属性を返す関数
+  redirect.cookies.set(
+    CLUB_JOIN_CONFIRM_COOKIE_NAME,
+    context ? serializeClubJoinConfirmContext(context) : "",//Cookieに入れる文字列にする関数
+    {
+      ...cookieOptions,
+      maxAge: context ? cookieOptions.maxAge : 0,
+    },
+  );
+
+  return protectInvitationResponse(redirect);//キャッシュ・リファラーを止める関数
+}
+
+/**
  * ユーザーが招待リンクをクリックした時に、URLのパラメータをチェックし、安全な15分限定のCookieに変換して、綺麗なURLへリダイレクト（転送）させる司令塔関数
  * Platform経路はセッション更新応答をそのまま返し、認可や独自redirectを行わない。
  */
@@ -118,6 +176,10 @@ export async function proxy( // リクエストに応じたセッション更新
   request: NextRequest, // 受信リクエストを表すNextの型
 ) {
   const pathname = request.nextUrl.pathname;
+
+  if (pathname === "/club-join/confirm") {//【追加】確認メールのリンクの入口
+    return handleClubJoinConfirmEntry(request);//【追加】確認メールのリンクの入口の処理
+  }
 
   if (pathname === "/club-join") {//【追加】参加リンクの入口は、招待とは別の処理にする
     return handleClubJoinEntry(request);//【追加】参加リンクの入口の処理
@@ -165,7 +227,10 @@ export async function proxy( // リクエストに応じたセッション更新
 
   //URLがクラブ招待承諾ページでも初期PW設定ページでもない場合、レスポンス（新しいクッキー）を返す処理
   if (!isEntry) {
-    return pathname === "/auth/confirm"//認証確認用URLである場合、
+    return (
+      pathname === "/auth/confirm" ||
+      pathname === "/club-join/status"//【追加】数字を表示するため、キャッシュさせない
+    )//認証確認用URLまたは申請の状況ページである場合、
       ? protectInvitationResponse(response)//招待手続き中の大切な情報が、ブラウザの履歴や外部のサイトに漏洩（漏れるの）を絶対に防ぐためのセキュリティ強化関数
       : response;
   }
@@ -226,5 +291,7 @@ export const config = {
     "/welcome",
     "/club-invitations/accept",
     "/club-join",//【追加】参加リンクの入口(保護者の申請ページ)
+    "/club-join/confirm",//【追加】確認メールのリンクの入口
+    "/club-join/status",//【追加】申請の状況ページ(ログイン状態の更新のため)
   ],
 };

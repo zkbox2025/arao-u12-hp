@@ -616,6 +616,35 @@ describeDatabase("参加リンク・申請のRepository", () => { // DB結合テ
       });
     });
 
+    it("【追加】クラブを問わず、本人の最新の申請だけを返す(他人は返さない)", async () => { // J4の状況ページ
+      const club = await createClub();
+      const authUserId = randomUUID();
+      const linkId = await createLink(club);
+      const other = await createClub(); // 同じクラブでは、進行中の申請は、1人1件のため、別のクラブに出す
+      const first = await createRequest(club, linkId, { authUserId, at: now });
+      const second = await createRequest(other, await createLink(other), {
+        authUserId,
+        email: `${randomUUID()}@example.test`,
+        at: later(1_000),
+      });
+
+      const latest = await repository.findLatestClubJoinRequestForAuthUser({
+        authUserId,
+        now: later(2_000),
+      });
+      expect(latest).toMatchObject({
+        requestId: second.id,
+        status: "AWAITING_EMAIL_CONFIRMATION",
+        verificationCode: null,
+      });
+      expect(latest?.requestId).not.toBe(first.id);
+      expect(latest?.clubName).toEqual(expect.any(String));
+      expect(latest?.timeZone).toEqual(expect.any(String));
+      expect(
+        await repository.findLatestClubJoinRequestForAuthUser({ authUserId: randomUUID(), now }),
+      ).toBeNull();
+    });
+
     it("他のクラブ・他のユーザーの申請は、返さない", async () => { // 分離
       const club = await createClub();
       const other = await createClub();

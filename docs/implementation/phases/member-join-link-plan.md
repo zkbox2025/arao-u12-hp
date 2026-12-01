@@ -235,3 +235,13 @@ OWNER が、LINEで届いた数字と照合して承認すると、会員(MEMBER
 - **確認が必要な点(ローカルのAuthで、1回)**:`generateLink({ type: "signup", email, password })` が、確認前のユーザーを作り、`hashed_token` を返すこと。実装は、結果(メール一致・未確認・`verification_type = signup`・トークンの形式)を検証し、想定と違えば、作ったユーザーを取り消して失敗にする。
 - **Referrer-Policy(ローカル確認で判明)**:クエリのない `/club-join` の表示とフォーム送信(POST)は、`no-referrer` ではなく `same-origin` にする。`no-referrer` だと、ブラウザが同じサイト内のPOSTの `Origin` を `null` で送り、Server Actionが拒否されるため。トークン付きの入口(転送の応答)は、`no-referrer` のまま。
 - **ローカルでの確認結果**:ローカルのAuth・Resendで、申請から確認メールの受信まで、成功した(`generateLink` の `signup` で、確認前のユーザーが作られることを含む)。確認メールのリンク先(`/club-join/confirm`)は、J4。
+
+## 13. 実装メモ(J4。設計との差と、確認が必要な点)
+
+- **確認メールのリンク**:`/club-join/confirm?token_hash=…` を、`proxy.ts` が、`token_hash` だけを30分のCookie(`club-join-confirm-context`、httpOnly)に移し、クエリのないURLへ転送する。リンクを開いただけでは、何も確定しない(メールの自動スキャンで、数字が発行されない)。ページの「登録を送信する」ボタン(Server Action)で、`verifyOtp({ type: "signup" })` を呼ぶ。
+- **処理の順**:`verifyOtp`(メールを確認済みにし、ログインのセッションを作る)→ 本人の最新の申請を取得 → `confirmClubJoinRequestEmail`(数字を発行・発行済みなら同じ数字)→ `/club-join/status` へ移動。
+- **使用済みのリンク**:`verifyOtp` が失敗しても、ログイン中の本人に申請があれば、状況ページへ案内する(2回押し・戻る操作の対策)。未ログインなら、「確認リンクを使えません」。
+- **期限切れ**:確認の24時間を過ぎた場合は、`verifyOtp` は成功しても、数字は発行しない(固定メッセージ)。このとき、Authのユーザーは、確認済みになる(整理のCron(J6)は、未確認のユーザーだけを削除する)。
+- **状況ページ**:`/club-join/status`。ログイン中の本人の、最新の申請だけを表示する(数字は、承認待ちで期限内のときだけ)。クラブの情報は、表示しない。`no-store`。
+- **未対応(後続)**:承認前のユーザーが、ログイン画面から、状況ページへ入る導線(いまは、ログイン後に、クラブ選択画面へ進む)。確認ボタンの後、同じブラウザなら、状況ページで、いつでも数字を見られる。導線の追加は、J5以降で、利用者に確認してから、決める。
+- **確認が必要な点(ローカルのAuthで、1回)**:`generateLink` の `signup` が返した `hashed_token` で、`verifyOtp({ type: "signup" })` が、成功すること。
