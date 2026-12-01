@@ -5,6 +5,9 @@
 import Link from "next/link"; // 画面を移動するリンクのコンポーネント
 
 import {
+  logoutAction, // 現在のブラウザーセッションだけをログアウトするAction
+} from "@/app/(club-app)/club/actions";
+import {
   formatClubDateTime, // 日時を日本時間の文字列にする関数
 } from "@/domain/shared/date-time/club-date-time";
 import {
@@ -76,8 +79,14 @@ export default async function ClubJoinStatusPage() {
 
         {request.status === "APPROVED" ? (
           <p className="text-sm leading-6 text-slate-700">
-            参加が承認されました。ログインして、クラブをご利用ください。
+            参加が承認されました。次のリンクから、クラブをご利用ください。
           </p>
+        ) : null}
+
+        {request.status === "APPROVED" ? (
+          <Link href="/club/select" className="inline-block text-sm font-bold text-blue-700 underline">
+            クラブへ進む
+          </Link>
         ) : null}
 
         {request.status === "REJECTED" ? (
@@ -91,6 +100,16 @@ export default async function ClubJoinStatusPage() {
             この申請の期限が切れました。運営者へ、新しい参加リンクを依頼して、申請し直してください。
           </p>
         ) : null}
+
+        <form action={logoutAction /* 現在のブラウザーセッションだけをログアウトするAction */}>
+          <button
+            type="submit"
+            className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium
+              text-slate-700 hover:bg-slate-50"
+          >
+            ログアウト
+          </button>
+        </form>
       </section>
     </main>
   );

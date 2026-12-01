@@ -11,6 +11,7 @@ vi.mock("./resend", () => ({
 
 import {
   buildClubJoinAlreadyRegisteredEmail, // 登録済みの案内の本文を作る関数
+  buildClubJoinApprovedEmail, // 【追加】登録完了(承認)のメールの本文を作る関数
   buildClubJoinConfirmationEmail, // 確認メールの本文を作る関数
 } from "./club-join-mail";
 
@@ -52,5 +53,27 @@ describe("登録済みの案内メールの本文", () => { // リンクを含�
     expect(email.to).toBe("a@example.test");
     expect(email.text).toContain("招待を依頼");
     expect(email.text).not.toMatch(/https?:\/\//u);
+  });
+});
+
+describe("【追加】登録完了(承認)のメールの本文", () => { // 宛先・ログインのリンク・エスケープ
+  const approved = {
+    email: " Parent@Example.TEST ",
+    name: "山田 <b>花子</b>",
+    clubName: "ARAO U-12",
+    loginUrl: "https://app.example.test/club-login",
+  }; // 試験の入力
+
+  it("正規化した宛先と、ログインのリンクを含む", () => {
+    const email = buildClubJoinApprovedEmail(approved);
+    expect(email.to).toBe("parent@example.test");
+    expect(email.subject).toBe("【ARAO U-12】参加が承認されました");
+    expect(email.text).toContain(approved.loginUrl);
+    expect(email.html).toContain(`href="${approved.loginUrl}"`);
+  });
+
+  it("HTMLでは、名前の特殊文字を、エスケープする。危険なURLは、拒否する", () => {
+    expect(buildClubJoinApprovedEmail(approved).html).not.toContain("<b>");
+    expect(() => buildClubJoinApprovedEmail({ ...approved, loginUrl: "javascript:alert(1)" })).toThrow();
   });
 });
