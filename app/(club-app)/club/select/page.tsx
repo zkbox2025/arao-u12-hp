@@ -17,6 +17,10 @@ import {
 } from "@/src/infrastructure/supabase/server";
 
 import {
+  findLatestClubJoinRequestForAuthUser, // 【追加】本人の最新の参加申請を取得する関数
+} from "@/src/infrastructure/prisma/repositories/club-join-repository";
+
+import {
   logoutAction, // 【追加】現在のブラウザーセッションだけをログアウトするAction
 } from "../actions";
 
@@ -27,11 +31,11 @@ import {
 export const dynamic = "force-dynamic";//絶対にキャッシュ（事前に保存）せずアクセスした瞬間に毎回最新のデータをサーバーで作り直す
 
 /**
- * 【追加】現在のブラウザーセッションを終了するログアウトフォームを表示する。
+ * 現在のブラウザーセッションを終了するログアウトフォームを表示する。
  */
-function LogoutForm() { // 【追加】現在のブラウザーセッションのログアウトフォームを表示するComponent
+function LogoutForm() { // 現在のブラウザーセッションのログアウトフォームを表示するComponent
   return (
-    <form action={logoutAction /* 【追加】現在のブラウザーセッションだけをログアウトするAction */}>
+    <form action={logoutAction /* 現在のブラウザーセッションだけをログアウトするAction */}>
       <button
         type="submit"
         className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
@@ -120,6 +124,16 @@ export default async function ClubSelectPage() { // 【追加】認証本人と�
 
   // 5-2. ACTIVE Membership自体が0件
   if (memberships.length === 0) {
+    // 【追加】参加リンクから申請した人(承認前)は、申請の状況ページへ進める。申請がなければ、従来の案内
+    const joinRequest =
+      await findLatestClubJoinRequestForAuthUser({ // 【追加】本人の最新の参加申請を取得する関数
+        authUserId: user.id,
+      });
+
+    if (joinRequest) {
+      redirect("/club-join/status"); // 【追加】指定URLへ遷移して現在の処理を終了する関数
+    }
+
     return (
       <ClubSelectMessage /* 【追加】所属なし・利用不可の案内とログアウトフォームを表示するComponent */
         title="所属クラブがありません"

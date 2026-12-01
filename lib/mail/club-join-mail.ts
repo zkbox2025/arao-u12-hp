@@ -1,5 +1,6 @@
 // lib/mail/club-join-mail.ts
 // 参加リンクからの申請で送るメール(確認メール・登録済みの案内)の本文作成と、Resendへの送信依頼。
+//承認済みの登録完了メールも含む
 // 設計:docs/implementation/phases/member-join-link-plan.md(5.2)
 
 import "server-only";
@@ -202,4 +203,50 @@ export async function sendClubJoinAlreadyRegisteredEmail(
   const email = buildClubJoinAlreadyRegisteredEmail(input); // 本文を作る関数
 
   return sendEmail(email, input.clubName, `club-join-existing/${randomUUID()}`); // 送信を依頼する関数(試行ごとに一意)
+}
+
+/**
+ * 登録完了(承認済み)のメールの本文を作る。
+ * @param input 宛先・名前・クラブ名・ログインページのURL。
+ * @returns 件名・テキスト・HTML。
+ */
+export function buildClubJoinApprovedEmail(input: {
+  email: string; // 宛先のメール
+  name: string; // 申請者の名前
+  clubName: string; // クラブ名
+  loginUrl: string; // ログインページのURL
+}): ClubJoinEmail {
+  const name = singleLine(input.name) || "申請者";
+  const clubName = singleLine(input.clubName);
+  const url = safeUrl(input.loginUrl); // URLを検証する関数
+  const lead = `${clubName}への参加が承認されました。次のリンクから、申請したメールアドレスとパスワードで、ログインしてください。`;
+  const linkLabel = "ログインする";
+  const notice = "このメールに心当たりがない場合は、破棄してください。";
+
+  return {
+    to: normalizeEmail(input.email), // メールを正規化する関数
+    subject: `【${clubName}】参加が承認されました`,
+    text: [`${name} 様`, "", lead, "", linkLabel, url, "", notice].join("\n"),
+    html: [
+      `<p>${escapeHtml(name)} 様</p>`,
+      `<p>${escapeHtml(lead)}</p>`,
+      `<p><a href="${escapeHtml(url)}">${escapeHtml(linkLabel)}</a></p>`,
+      `<p>${escapeHtml(notice)}</p>`,
+    ].join("\n"),
+  };
+}
+
+/**
+ * 登録完了(承認済み)のメールの送信を依頼する。ベストエフォート(失敗しても、承認は取り消さない)。
+ * @param input 本文の入力と、申請のid(重複防止のキーに使う)。
+ * @returns 受付・拒否・不明のいずれか。受付は、配送の完了ではない。
+ */
+export async function sendClubJoinApprovedEmail(
+  input: Parameters<typeof buildClubJoinApprovedEmail>[0] & {//登録完了メールの本文を作る関数に渡すのと同じデータ一式と申請のidを引数とする
+    requestId: string; // 申請のid
+  },
+): Promise<ClubJoinEmailSendResult> {
+  const email = buildClubJoinApprovedEmail(input); // 本文を作る関数
+
+  return sendEmail(email, input.clubName, `club-join-approved/${input.requestId}`); // 送信を依頼する関数(同じ申請の再送を防ぐキー)
 }

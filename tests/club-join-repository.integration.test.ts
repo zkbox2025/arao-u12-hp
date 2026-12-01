@@ -48,6 +48,7 @@ describeDatabase("参加リンク・申請のRepository", () => { // DB結合テ
   let repository: Repository; // 試験対象のRepository
   const clubs = new Set<string>(); // 後片付けするクラブid
   const users = new Set<string>(); // 後片付けするAppUser id
+  const authUsers = new Set<string>(); // 【追加】後片付けするAuthユーザーのid
 
   beforeAll(async () => { // 準備:DB接続とRepositoryの読み込み
     const databaseUrl = process.env.DATABASE_URL;
@@ -65,6 +66,7 @@ describeDatabase("参加リンク・申請のRepository", () => { // DB結合テ
     try {
       await db.club.deleteMany({ where: { id: { in: [...clubs] } } });
       await db.appUser.deleteMany({ where: { id: { in: [...users] } } });
+      await db.$executeRaw`DELETE FROM auth.users WHERE id = ANY(${[...authUsers]}::uuid[])`; // 【追加】作ったAuthの行を消すSQL
     } finally {
       vi.doUnmock("@/src/infrastructure/prisma/client");
       await db.$disconnect();
@@ -581,6 +583,175 @@ describeDatabase("参加リンク・申請のRepository", () => { // DB結合テ
         });
         expect(result).toMatchObject({ outcome: "ISSUED", verificationCode: "222222" });
       }
+    });
+  });
+
+  /**
+   * 【追加】Authのユーザー(確認済みかを選べる)を、1件作る。
+   * @param id Authユーザーのid。
+   * @param email メール。
+   * @param confirmed メール確認済みにするか。
+   */
+  async function createAuthUser(id: string, email: string, confirmed = true) {
+    authUsers.add(id);
+    await db.$executeRaw`INSERT INTO auth.users (id, email, email_confirmed_at)
+      VALUES (${id}::uuid, ${email}, ${confirmed ? new Date() : null})`; // Authの行を作るSQL
+  }
+
+  /**
+   * 【追加】承認待ち(数字の発行済み)の申請を、Authのユーザーつきで、作る。
+   * @param club 対象クラブ。
+   * @param linkId 使うリンク。
+   * @param overrides 上書きする項目。
+   * @returns 申請id・Authユーザーid・メール。
+   */
+  async function createAwaiting(
+    club: { clubId: string },
+    linkId: string,
+    overrides: { confirmed?: boolean; authEmail?: string; at?: Date } = {},
+  ) {
+    const authUserId = randomUUID();
+    const email = `${authUserId}@example.test`;
+    await createAuthUser(authUserId, overrides.authEmail ?? email, overrides.confirmed ?? true);
+    const { id } = await createRequest(club, linkId, { authUserId, email, at: overrides.at });
+    const issued = await repository.confirmClubJoinRequestEmail({
+      requestId: id,
+      authUserId,
+      now: later(1_000),
+    });
+    if (issued.outcome !== "ISSUED") throw new Error("数字を発行できませんでした。");
+    return { id, authUserId, email };
+  }
+
+  describe("【追加】承認・却下", () => { // J5:OWNERの判断
+    const decideInput = (club: { clubId: string; membershipId: string }, requestId: string, at = later(2_000)) => ({
+      clubId: club.clubId,
+      actorMembershipId: club.membershipId,
+      requestId,
+      now: at,
+    });
+
+    it("承認すると、AppUserと会員(MEMBER・ACTIVE・HP管理なし)を作り、申請を承認済みにする", async () => { // 正常系
+      const club = await createClub();
+      const linkId = await createLink(club);
+      const awaiting = await createAwaiting(club, linkId);
+      users.add(awaiting.authUserId);
+
+      const result = await repository.approveClubJoinRequest(decideInput(club, awaiting.id));
+      expect(result).toMatchObject({ outcome: "APPROVED", email: awaiting.email, name: "保護者" });
+
+      const membership = await db.clubMembership.findFirstOrThrow({
+        where: { clubId: club.clubId, userId: awaiting.authUserId },
+      });
+      expect(membership).toMatchObject({ role: "MEMBER", status: "ACTIVE", canManageWebsite: false });
+      expect(await db.appUser.findUnique({ where: { id: awaiting.authUserId } })).toMatchObject({
+        email: awaiting.email,
+        name: "保護者",
+      });
+      expect(await db.clubJoinRequest.findUnique({ where: { id: awaiting.id } })).toMatchObject({
+        status: "APPROVED",
+        membershipId: membership.id,
+        decidedByMembershipId: club.membershipId,
+        decidedAt: later(2_000),
+        verificationCode: null,
+      });
+    });
+
+    it("同じ申請を、もう一度承認・却下しても、変更されない(二重の操作)", async () => { // 冪等
+      const club = await createClub();
+      const awaiting = await createAwaiting(club, await createLink(club));
+      users.add(awaiting.authUserId);
+
+      expect((await repository.approveClubJoinRequest(decideInput(club, awaiting.id))).outcome).toBe("APPROVED");
+      expect((await repository.approveClubJoinRequest(decideInput(club, awaiting.id))).outcome).toBe("NOT_AVAILABLE");
+      expect((await repository.rejectClubJoinRequest(decideInput(club, awaiting.id))).outcome).toBe("NOT_AVAILABLE");
+      expect(await db.clubMembership.count({ where: { clubId: club.clubId, userId: awaiting.authUserId } })).toBe(1);
+    });
+
+    it("同時に2回承認しても、会員は1件だけ作られる", async () => { // 同時実行
+      const club = await createClub();
+      const awaiting = await createAwaiting(club, await createLink(club));
+      users.add(awaiting.authUserId);
+
+      const results = await Promise.all([
+        repository.approveClubJoinRequest(decideInput(club, awaiting.id)).catch(() => ({ outcome: "ERROR" as const })),
+        repository.approveClubJoinRequest(decideInput(club, awaiting.id)).catch(() => ({ outcome: "ERROR" as const })),
+      ]);
+      expect(results.filter((result) => result.outcome === "APPROVED")).toHaveLength(1);
+      expect(await db.clubMembership.count({ where: { clubId: club.clubId, userId: awaiting.authUserId } })).toBe(1);
+    });
+
+    it("OWNERでない人・他のクラブのOWNERは、承認も却下もできない", async () => { // 認可とテナント分離
+      const club = await createClub();
+      const other = await createClub();
+      const member = await createClub("MEMBER");
+      const awaiting = await createAwaiting(club, await createLink(club));
+      users.add(awaiting.authUserId);
+
+      expect((await repository.approveClubJoinRequest(decideInput(member, awaiting.id))).outcome).toBe("ACTOR_NOT_ACTIVE_OWNER");
+      expect((await repository.rejectClubJoinRequest(decideInput(member, awaiting.id))).outcome).toBe("ACTOR_NOT_ACTIVE_OWNER");
+      expect((await repository.approveClubJoinRequest(decideInput(other, awaiting.id))).outcome).toBe("NOT_AVAILABLE");
+      expect((await repository.rejectClubJoinRequest(decideInput(other, awaiting.id))).outcome).toBe("NOT_AVAILABLE");
+      expect(await db.clubJoinRequest.findUnique({ where: { id: awaiting.id } })).toMatchObject({ status: "AWAITING_APPROVAL" });
+    });
+
+    it("Authが未確認・メール不一致・ユーザーなしなら、承認しない", async () => { // Authの確認
+      const club = await createClub();
+      const linkId = await createLink(club);
+      const unconfirmed = await createAwaiting(club, linkId, { confirmed: false });
+      const mismatch = await createAwaiting(club, linkId, { authEmail: `${randomUUID()}@example.test` });
+      const missing = await createAwaiting(club, linkId);
+      await db.$executeRaw`DELETE FROM auth.users WHERE id = ${missing.authUserId}::uuid`; // Authの行を消すSQL
+
+      for (const target of [unconfirmed, mismatch, missing]) {
+        expect((await repository.approveClubJoinRequest(decideInput(club, target.id))).outcome).toBe("AUTH_NOT_VERIFIED");
+        expect(await db.clubMembership.count({ where: { clubId: club.clubId, userId: target.authUserId } })).toBe(0);
+        expect(await db.clubJoinRequest.findUnique({ where: { id: target.id } })).toMatchObject({ status: "AWAITING_APPROVAL" });
+      }
+    });
+
+    it("数字の期限が過ぎた申請は、承認できない", async () => { // 期限
+      const club = await createClub();
+      const awaiting = await createAwaiting(club, await createLink(club));
+      const result = await repository.approveClubJoinRequest(decideInput(club, awaiting.id, later(1_000 + 7 * DAY)));
+      expect(result.outcome).toBe("NOT_AVAILABLE");
+    });
+
+    it("既存のAppUserは更新しない。IDとメールが食い違えば拒否し、すでに会員なら拒否する", async () => { // 既存データの保護
+      const club = await createClub();
+      const linkId = await createLink(club);
+
+      const existing = await createAwaiting(club, linkId);
+      users.add(existing.authUserId);
+      await db.appUser.create({ data: { id: existing.authUserId, email: existing.email, name: "既存の名前" } });
+      expect((await repository.approveClubJoinRequest(decideInput(club, existing.id))).outcome).toBe("APPROVED");
+      expect((await db.appUser.findUniqueOrThrow({ where: { id: existing.authUserId } })).name).toBe("既存の名前");
+
+      const conflict = await createAwaiting(club, linkId);
+      const otherId = randomUUID();
+      users.add(otherId);
+      await db.appUser.create({ data: { id: otherId, email: conflict.email, name: "別の人" } }); // 同じメールで、別のID
+      expect((await repository.approveClubJoinRequest(decideInput(club, conflict.id))).outcome).toBe("IDENTITY_CONFLICT");
+
+      const member = await createAwaiting(club, linkId);
+      users.add(member.authUserId);
+      await db.appUser.create({ data: { id: member.authUserId, email: member.email, name: "会員" } });
+      await db.clubMembership.create({ data: { clubId: club.clubId, userId: member.authUserId, role: "MEMBER", status: "ACTIVE" } });
+      expect((await repository.approveClubJoinRequest(decideInput(club, member.id))).outcome).toBe("ALREADY_MEMBER");
+    });
+
+    it("却下すると、却下済みになり、数字は無効になる。以後は承認できない", async () => { // 却下
+      const club = await createClub();
+      const awaiting = await createAwaiting(club, await createLink(club));
+
+      expect((await repository.rejectClubJoinRequest(decideInput(club, awaiting.id))).outcome).toBe("REJECTED");
+      expect(await db.clubJoinRequest.findUnique({ where: { id: awaiting.id } })).toMatchObject({
+        status: "REJECTED",
+        verificationCode: null,
+        decidedByMembershipId: club.membershipId,
+      });
+      expect((await repository.approveClubJoinRequest(decideInput(club, awaiting.id))).outcome).toBe("NOT_AVAILABLE");
+      expect(await db.clubMembership.count({ where: { clubId: club.clubId, userId: awaiting.authUserId } })).toBe(0);
     });
   });
 

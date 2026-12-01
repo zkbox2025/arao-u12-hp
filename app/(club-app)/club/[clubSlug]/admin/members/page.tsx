@@ -35,7 +35,8 @@ import {
   formatClubDateTime,//DBから取得したUTCをタイムゾーン（日本）に合わせて2026年8月19日（水） 18:30のように変換する関数
 } from "@/domain/shared/date-time/club-date-time";
 import {
-  findActiveClubJoinLinkForOwner,//【追加】OWNER向けに、いま使える参加リンクの有無と期限を取得する関数
+  findActiveClubJoinLinkForOwner,//OWNER向けに、いま使える参加リンクの有無と期限を取得する関数
+  listAwaitingClubJoinRequests,//【追加】OWNER向けに、承認待ちの申請の一覧を取得する関数
 } from "@/src/infrastructure/prisma/repositories/club-join-repository";
 import {
   getClubMemberManagement,//有効期限切れのデータを取得してクラブ招待テーブルのステータスをEXPIRED（期限切れ）にした上で、OWNER用メンバーシップ一覧へ表示する最小限のデータを返す。
@@ -47,6 +48,7 @@ import {
 import {
   ClubMemberEditDialog,//メンバーシップ変更のモーダル関数
 } from "./ClubMemberEditDialog";
+import { ClubJoinRequestList } from "./ClubJoinRequestList";//【追加】参加の承認待ちの一覧(承認・却下)
 import { ClubJoinLinkPanel } from "./ClubJoinLinkPanel";//【追加】参加リンク(URL・QRコード)の発行・無効化のエリア
 import { ClubMemberInviteForm } from "./ClubMemberInviteForm";//クラブ招待フォーム（招待メールを送信するためのフォーム）
 import { ClubInvitationOperations } from "./ClubInvitationOperations";//招待キャンセル（ダイアログつき）と招待再送のボタン操作を一括管理するUIコンポーネント
@@ -55,6 +57,11 @@ import {
   revokeClubJoinLinkAction,//【追加】参加リンクを無効化するアクション関数
   type ClubJoinLinkActionState,//【追加】参加リンク操作のアクションステイト
 } from "./join-link-actions";
+import {
+  approveClubJoinRequestAction,//【追加】参加申請を承認するアクション関数
+  rejectClubJoinRequestAction,//【追加】参加申請を却下するアクション関数
+  type ClubJoinDecisionActionState,//【追加】承認・却下のアクションステイト
+} from "./join-request-actions";
 import {
   cancelClubInvitationAction,//クラブ招待をキャンセルするアクション関数
   inviteClubMemberAction,//クラブメンバー招待アクション関数（本丸）
@@ -116,7 +123,7 @@ export default async function ClubMembersPage({
     );
   }
 
-  // 【追加】参加リンクの有無と期限。OWNERの再確認は、Repositoryでも行う。
+  // 参加リンクの有無と期限。OWNERの再確認は、Repositoryでも行う。
   const joinLink =
     await findActiveClubJoinLinkForOwner({//【追加】いま使える参加リンクを取得する関数
       clubId: access.club.id,
@@ -127,9 +134,32 @@ export default async function ClubMembersPage({
     notFound();
   }
 
+  // 【追加】承認待ちの申請。メールは、OWNERだけに表示する。OWNERの再確認は、Repositoryでも行う。
+  const awaitingRequests =
+    await listAwaitingClubJoinRequests({//承認待ちの申請の一覧を取得する関数
+      clubId: access.club.id,
+      actorMembershipId: access.membership.id,
+    });
+
+  if (awaitingRequests.outcome === "ACTOR_NOT_ACTIVE_OWNER") {
+    notFound();
+  }
+
+  const joinRequestItems = awaitingRequests.requests.map((request) => ({//画面に渡す表示用のデータに変換する関数
+    id: request.id,
+    name: request.name,
+    email: request.email,
+    verificationCode: request.verificationCode,
+    issuedAtLabel: formatClubDateTime(request.codeIssuedAt, access.club.timezone),//日時をクラブのタイムゾーンの表示にする関数
+    expiresAtLabel: formatClubDateTime(request.codeExpiresAt, access.club.timezone),//日時をクラブのタイムゾーンの表示にする関数
+  }));
+  const joinRequestInitialState: ClubJoinDecisionActionState = createInitialActionState({});//承認・却下の初期状態
+  const approveJoinRequestAction = approveClubJoinRequestAction.bind(null, access.club.slug);//クラブを束縛した承認アクション
+  const rejectJoinRequestAction = rejectClubJoinRequestAction.bind(null, access.club.slug);//クラブを束縛した却下アクション
+
   const joinLinkInitialState: ClubJoinLinkActionState = createInitialActionState({});//【追加】参加リンク操作の初期状態
   const issueJoinLinkAction = issueClubJoinLinkAction.bind(null, access.club.slug);//【追加】クラブを束縛した発行アクション
-  const revokeJoinLinkAction = revokeClubJoinLinkAction.bind(null, access.club.slug);//【追加】クラブを束縛した無効化アクション
+  const revokeJoinLinkAction = revokeClubJoinLinkAction.bind(null, access.club.slug);//クラブを束縛した無効化アクション
 
   const members = management.memberships;
   const invitations = management.invitations;
@@ -225,6 +255,24 @@ export default async function ClubMembersPage({
           revokeInitialState={joinLinkInitialState}
           issueAction={issueJoinLinkAction}
           revokeAction={revokeJoinLinkAction}
+        />
+      </section>
+
+      <section
+        aria-labelledby="member-join-requests-heading"
+        className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+      >
+        <h2
+          id="member-join-requests-heading"
+          className="mb-5 text-xl font-bold text-slate-900"
+        >
+          参加の承認待ち({joinRequestItems.length}件)
+        </h2>
+        <ClubJoinRequestList
+          requests={joinRequestItems}
+          initialState={joinRequestInitialState}
+          approveAction={approveJoinRequestAction}
+          rejectAction={rejectJoinRequestAction}
         />
       </section>
 

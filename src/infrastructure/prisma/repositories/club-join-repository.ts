@@ -22,6 +22,7 @@ import {
   type ClubJoinConfirmationDecision, // メール確認の判定結果の型
 } from "@/domain/club/join/join-policy";
 import { DomainError } from "@/domain/shared/domain-error"; // 画面表示可能なエラーのクラス
+import { normalizeEmail } from "@/domain/shared/email"; // 【追加】メールアドレスを正規化する関数
 import { prisma } from "@/src/infrastructure/prisma/client"; // PrismaClient(DB接続)
 import type {
   ClubJoinRequestStatus, // 申請の状態のenumの型（メール確認待ち、承認待ち、承認済み、却下、期限切れ）
@@ -720,4 +721,175 @@ export async function findLatestClubJoinRequestForAuthUser(input: {
     verificationCode: showCode ? request.verificationCode : null,
     codeExpiresAt: showCode ? request.codeExpiresAt : null,
   };
+}
+
+/** 承認の結果。 */
+export type ApproveClubJoinRequestResult =
+  | {
+      outcome: "APPROVED"; // 承認し、会員(MEMBER・ACTIVE)を作った
+      membershipId: string; // 作った所属のid
+      name: string; // 保護者の名前(登録完了メールの宛名に使う)
+      email: string; // 保護者のメール(登録完了メールの宛先に使う)
+    }
+  | { outcome: "NOT_AVAILABLE" } // 申請がない・他のクラブの申請・承認待ちでない・数字の期限切れ
+  | { outcome: "AUTH_NOT_VERIFIED" } // Authのユーザーがない・メール未確認・メールが申請と一致しない
+  | { outcome: "IDENTITY_CONFLICT" } // 既存のAppUserのIDとメールが、食い違っている(手動で確認する)
+  | { outcome: "ALREADY_MEMBER" } // すでに、そのクラブの所属がある
+  | ActorFailure;
+
+/** 却下の結果。 */
+export type RejectClubJoinRequestResult =
+  | { outcome: "REJECTED" } // 却下した
+  | { outcome: "NOT_AVAILABLE" } // 申請がない・他のクラブの申請・承認待ちでない
+  | ActorFailure;
+
+/**
+ * オーナーが申請を承認し、AppUser(なければ作る)と会員(MEMBER・ACTIVE・HP管理なし)を作る。
+ * OWNERの再確認・クラブの絞り込み・Authの確認・二重承認の防止を、1つのトランザクションで行う。
+ * 既存のAppUserは、更新しない(作成のみ)。
+ * @param input 認可済みのクラブid・OWNERの所属id・申請id(・現在日時)。
+ * @returns 承認の結果。条件を満たさなければ、何も変更せず、固定の理由を返す。
+ */
+export async function approveClubJoinRequest(
+  input: OwnerInput & { requestId: string }, // OWNERの入力と、申請のid
+): Promise<ApproveClubJoinRequestResult> {
+  assertUuid(input.requestId); // UUIDの形式を検査する関数
+  const now = resolveNow(input); // 現在日時を決める関数
+
+  return serializableTransaction(async (tx) => { // 同時実行の衝突をやり直すトランザクション
+    if (!(await isActiveOwner(tx, input))) { // OWNERかを確認する関数
+      return { outcome: "ACTOR_NOT_ACTIVE_OWNER" as const };
+    }
+
+    const request = await tx.clubJoinRequest.findFirst({ // 条件に合う申請を1件探すPrismaのメソッド
+      where: {
+        id: input.requestId,
+        clubId: input.clubId, // 認可済みのクラブだけに絞る(他のクラブの申請は、見えない)
+        status: "AWAITING_APPROVAL",
+        codeExpiresAt: { gt: now }, // 数字の期限内だけ
+      },
+      select: { id: true, authUserId: true, email: true, name: true },
+    });
+
+    if (!request) {
+      return { outcome: "NOT_AVAILABLE" as const };
+    }
+
+    const authRows = await tx.$queryRaw< // auth.usersを、読取りのみで、idで探すPrismaの生SQL関数
+      { email: string | null; confirmed: boolean }[]
+    >`SELECT email, (email_confirmed_at IS NOT NULL) AS confirmed
+      FROM auth.users
+      WHERE id::text = ${request.authUserId}
+      LIMIT 1`;
+    const authUser = authRows[0];
+
+    if (
+      !authUser ||
+      !authUser.confirmed ||
+      !authUser.email ||
+      normalizeEmail(authUser.email) !== request.email // メールを正規化する関数
+    ) {
+      return { outcome: "AUTH_NOT_VERIFIED" as const };
+    }
+
+    const byId = await tx.appUser.findUnique({ // idでAppUserを探すPrismaのメソッド
+      where: { id: request.authUserId },
+      select: { email: true },
+    });
+    const byEmail = await tx.appUser.findUnique({ // メールでAppUserを探すPrismaのメソッド
+      where: { email: request.email },
+      select: { id: true },
+    });
+
+    if (
+      (byEmail && byEmail.id !== request.authUserId) ||
+      (byId && byId.email !== null && normalizeEmail(byId.email) !== request.email) // メールを正規化する関数
+    ) {
+      return { outcome: "IDENTITY_CONFLICT" as const }; // 既存のAppUserは、更新しない
+    }
+
+    const existingMembership = await tx.clubMembership.findFirst({ // 条件に合う所属を1件探すPrismaのメソッド
+      where: { clubId: input.clubId, userId: request.authUserId },
+      select: { id: true },
+    });
+
+    if (existingMembership) {
+      return { outcome: "ALREADY_MEMBER" as const };
+    }
+
+    if (!byId) {
+      await tx.appUser.create({ // AppUserを作るPrismaのメソッド(作成のみ)
+        data: { id: request.authUserId, email: request.email, name: request.name },
+      });
+    }
+
+    const membership = await tx.clubMembership.create({ // 所属を作るPrismaのメソッド
+      data: {
+        clubId: input.clubId,
+        userId: request.authUserId,
+        role: "MEMBER",
+        status: "ACTIVE",
+        canManageWebsite: false, // 新しい会員は、HP管理の権限を持たない
+      },
+      select: { id: true },
+    });
+
+    const updated = await tx.clubJoinRequest.updateMany({ // 承認待ちを承認済みに更新するPrismaのメソッド
+      where: { id: request.id, clubId: input.clubId, status: "AWAITING_APPROVAL" },
+      data: {
+        status: "APPROVED",
+        decidedAt: now,
+        decidedByMembershipId: input.actorMembershipId,
+        membershipId: membership.id,
+        verificationCode: null, // 数字は、無効にする
+      },
+    });
+
+    if (updated.count !== 1) {
+      throw new DomainError("CONFLICT", "申請の状態が変わりました。"); // 画面表示可能なエラー(トランザクションを取り消す)
+    }
+
+    return {
+      outcome: "APPROVED" as const,
+      membershipId: membership.id,
+      name: request.name,
+      email: request.email,
+    };
+  });
+}
+
+/**
+ * オーナーが申請を却下する。数字は無効になる。Authのユーザーは、削除しない。
+ * @param input 認可済みのクラブid・OWNERの所属id・申請id(・現在日時)。
+ * @returns 却下の結果。承認待ちでなければ、何も変更せず NOT_AVAILABLE。
+ */
+export async function rejectClubJoinRequest(
+  input: OwnerInput & { requestId: string }, // OWNERの入力と、申請のid
+): Promise<RejectClubJoinRequestResult> {
+  assertUuid(input.requestId); // UUIDの形式を検査する関数
+  const now = resolveNow(input); // 現在日時を決める関数
+
+  return serializableTransaction(async (tx) => { // 同時実行の衝突をやり直すトランザクション
+    if (!(await isActiveOwner(tx, input))) { // OWNERかを確認する関数
+      return { outcome: "ACTOR_NOT_ACTIVE_OWNER" as const };
+    }
+
+    const updated = await tx.clubJoinRequest.updateMany({ // 承認待ちを却下に更新するPrismaのメソッド
+      where: {
+        id: input.requestId,
+        clubId: input.clubId, // 認可済みのクラブだけに絞る
+        status: "AWAITING_APPROVAL",
+      },
+      data: {
+        status: "REJECTED",
+        decidedAt: now,
+        decidedByMembershipId: input.actorMembershipId,
+        verificationCode: null, // 数字は、無効にする
+      },
+    });
+
+    return updated.count === 1
+      ? { outcome: "REJECTED" as const }
+      : { outcome: "NOT_AVAILABLE" as const };
+  });
 }
