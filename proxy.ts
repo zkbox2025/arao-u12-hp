@@ -79,6 +79,10 @@ async function handleClubJoinEntry(
   protectInvitationResponse(response);//キャッシュ・リファラーを止める関数
 
   if (request.method !== "GET" || isCleanGet) {
+    // 【追加】クエリのないURLは、トークンを含まない。no-referrerのままだと、同じサイト内の
+    // フォーム送信(POST)のOriginが"null"になり、Server Actionが拒否される。
+    // 外部へはリファラーを送らず、同じサイト内だけ許す"same-origin"にする。
+    response.headers.set("Referrer-Policy", "same-origin");
     return response;
   }
 
