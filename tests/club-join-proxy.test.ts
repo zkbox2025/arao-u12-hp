@@ -70,6 +70,8 @@ describe("参加リンクの入口(proxy)", () => { // クエリのCookie化と�
       const response = await proxy(request(search, method));
       expect(response.headers.get("location")).toBeNull();
       expect(response.headers.get("cache-control")).toBe("no-store");
+      // 【追加】POSTのOriginが"null"にならないよう、同じサイト内だけリファラーを許す
+      expect(response.headers.get("referrer-policy")).toBe("same-origin");
     }
   });
 });
