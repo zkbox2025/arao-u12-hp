@@ -170,7 +170,7 @@ OWNER が、LINEで届いた数字と照合して承認すると、会員(MEMBER
 | ログ・画面 | 固定メッセージ。メール・名前・数字・トークン・IDを、ログ・エラーに出さない |
 
 ### 5.7 整理(Cron)
-- `/api/cron/club-join-requests`(1時間ごと。`vercel.json` に追加。**本番の設定の変更。承認が必要**)。既存の `isAuthorizedCronRequest` で、認可する。
+- `/api/cron/club-join-requests`(1日1回。Hobbyプランのため、当初の1時間ごとから変更。`vercel.json` に追加。**本番の設定の変更。承認が必要**)。既存の `isAuthorizedCronRequest` で、認可する。
   1. `AWAITING_EMAIL_CONFIRMATION` で、`confirmationExpiresAt` を過ぎた申請を、`EXPIRED` にし、**次の条件を、すべて満たすAuthユーザーだけを、削除する**:申請の `authUserId` と一致する/メールが未確認/`AppUser`・`ClubMembership`・`PlatformAdmin` がない/他の申請に使われていない。1つでも外れたら、削除しない(固定のログのみ)。
   2. `AWAITING_APPROVAL` で、`codeExpiresAt` を過ぎた申請を、`EXPIRED` にする(Authユーザーは、削除しない)。
 - 削除の件数だけを、ログに出す。
@@ -255,3 +255,11 @@ OWNER が、LINEで届いた数字と照合して承認すると、会員(MEMBER
 - **設計との差**:登録完了メールの失敗を、**一覧に残す表示は、していない**(保存する列がないため)。承認の直後の画面に、1回だけ、「メールを送れなかった可能性があります。直接、お知らせください」を表示する。後続で必要なら、別の粒度で、列を追加して決める。
 - **導線(案A)**:承認前の人が、ログインすると、所属が0件のため `/club/select` に進む。そこで、参加申請があれば、`/club-join/status` へ転送する(申請がなければ、従来の案内)。状況ページに、ログアウトと、承認後の「クラブへ進む」を追加した。
 - **却下された人の再申請**:J5では、扱わない(設計5.5のとおり。状況ページの「新しい数字を発行する」は、後続)。
+
+## 15. J6の実装メモ(整理のCron・運用書)
+- `expireClubJoinRequests`(Repository):承認待ちの期限切れを `EXPIRED` にし、メール確認待ちの期限切れ(1回に上限件数)を `EXPIRED` にして、Authユーザーの候補(id・メール)を返す。Serializableのトランザクション。
+- `isClubJoinAuthUserDeletable`(Repository):`AppUser`・`ClubMembership`・`PlatformAdmin`・`EXPIRED` 以外の申請の有無で、DB側の削除条件を判定する。Auth側(未確認・未ログイン・id/メール一致)は、既存の `deleteUnconfirmedClubJoinAuthUser` が確認する。**両方を満たしたときだけ削除**する。
+- `cleanupClubJoinRequests`(application)→ `/api/cron/club-join-requests`(`isAuthorizedCronRequest`)。応答・ログは、件数と例外名だけ。
+- `vercel.json` に、1日1回(UTC 18:17)で追加。利用者がHobbyプランを確認したため、設計5.7の「1時間ごと」から変更した。本番への反映は、J7のデプロイで行う(承認が必要)。
+- 検証:tsc・eslint・単体テスト(Cron認証・整理)・DB結合テスト51件(使い捨てのDB)。
+- **E2Eは、J6では、実装していない**。既存のE2E基盤(`scripts/test-e2e.mjs`、`e2e/*`。接続先ガード・必須テスト一覧・配送のstub・Service Roleの隔離)に、Authの申請フロー(Auth作成・確認メールのstub・Cookie)を載せる設計が必要なため、別の粒度として、基盤の読み込みの後に、範囲を決める。

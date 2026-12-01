@@ -1,6 +1,6 @@
 // src/infrastructure/prisma/repositories/club-join-repository.ts
 // 参加リンクと、参加リンクからの申請のDB操作。確認メールのボタンが押されたときの、数字の発行も含む。
-// 承認・却下はJ5、期限切れの整理(Cron)はJ6で追加する。
+// 承認・却下はJ5、期限切れの整理(Cron)はJ6で追加した。
 // 設計:docs/implementation/phases/member-join-link-plan.md
 
 import "server-only";
@@ -892,4 +892,86 @@ export async function rejectClubJoinRequest(
       ? { outcome: "REJECTED" as const }
       : { outcome: "NOT_AVAILABLE" as const };
   });
+}
+
+/** 期限切れにした申請の整理結果。 */
+export type ExpireClubJoinRequestsResult = {
+  expiredAwaitingApprovalCount: number; // 数字の期限が過ぎて、EXPIREDにした承認待ちの件数
+  unconfirmedRequests: Array<{
+    authUserId: string; // 確認前のAuthユーザーのid(削除の候補)
+    email: string; // 申請のメール(Auth側の照合に使う。ログに出さない)
+  }>; // メール確認の期限が過ぎて、EXPIREDにした申請の、Authユーザーの候補
+};
+
+/**
+ * 期限が過ぎた（メール確認期限と承認待ちかつ照合数字期限を過ぎた）申請を、EXPIREDにする(整理のCron用)。
+ * ・メール確認待ち:confirmationExpiresAtを過ぎたもの(1回に、limit件まで)。
+ * ・承認待ち:codeExpiresAtを過ぎたもの。Authユーザーは、削除しない。
+ * @param input 現在日時(試験用の任意の値)と、メール確認待ちの1回の上限件数。
+ * @returns 承認待ちの件数と、メール確認待ちだった申請のAuthユーザーの候補。
+ */
+export async function expireClubJoinRequests(input: {
+  now?: Date; // 現在日時(試験で固定するための任意の値)
+  limit: number; // メール確認待ちを、1回に処理する上限(1以上の整数)
+}): Promise<ExpireClubJoinRequestsResult> {
+  if (!Number.isSafeInteger(input.limit) || input.limit < 1) {
+    throw new Error("limit must be a positive integer"); // 不正な上限は、処理しない
+  }
+
+  const now = resolveNow(input); // 現在日時を決める関数
+
+  return serializableTransaction(async (tx) => { // 同時実行の衝突をやり直すトランザクション
+    const approval = await tx.clubJoinRequest.updateMany({ // 承認待ちかつ数字の期限切れを更新するPrismaのメソッド
+      where: { status: "AWAITING_APPROVAL", codeExpiresAt: { lte: now } },
+      data: { status: "EXPIRED" },
+    });
+
+    const candidates = await tx.clubJoinRequest.findMany({ // メール確認の期限切れを探すPrismaのメソッド
+      where: { status: "AWAITING_EMAIL_CONFIRMATION", confirmationExpiresAt: { lte: now } },
+      select: { id: true, authUserId: true, email: true },
+      orderBy: { confirmationExpiresAt: "asc" },
+      take: input.limit,
+    });
+
+    if (candidates.length > 0) {
+      await tx.clubJoinRequest.updateMany({ // 見つけた申請を期限切れにするPrismaのメソッド
+        where: {
+          id: { in: candidates.map((candidate) => candidate.id) }, // idの配列を作る標準のメソッド
+          status: "AWAITING_EMAIL_CONFIRMATION",
+        },
+        data: { status: "EXPIRED" },
+      });
+    }
+
+    return {
+      expiredAwaitingApprovalCount: approval.count,
+      unconfirmedRequests: candidates.map((candidate) => ({
+        authUserId: candidate.authUserId,
+        email: candidate.email,
+      })),
+    };
+  });
+}
+
+/**
+ * 確認前のAuthユーザーを、削除してよいかを、DB側の事実で判定する。
+ * Authのみ作成されてる状態で、かつ、期限切れではない申請が0件（＝申請なし、または EXPIRED のみ）の場合trueにする
+ * @param authUserId 削除の候補のAuthユーザーのid。
+ * @returns 削除してよければtrue。形式が不正ならfalse。
+ */
+export async function isClubJoinAuthUserDeletable(authUserId: string): Promise<boolean> {
+  if (!UUID_PATTERN.test(authUserId)) {
+    return false;
+  }
+
+  const [appUsers, memberships, platformAdmins, otherRequests] = await Promise.all([ // 4つの件数を並べて数える標準のメソッド
+    prisma.appUser.count({ where: { id: authUserId } }), // 件数を数えるPrismaのメソッド
+    prisma.clubMembership.count({ where: { userId: authUserId } }),
+    prisma.platformAdmin.count({ where: { id: authUserId } }),
+    prisma.clubJoinRequest.count({
+      where: { authUserId, status: { not: "EXPIRED" } }, // 進行中・承認済み・却下の申請が、残っていないこと
+    }),
+  ]);
+
+  return appUsers + memberships + platformAdmins + otherRequests === 0;
 }

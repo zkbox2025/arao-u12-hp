@@ -16,6 +16,16 @@ import {
 const mocks =
   vi.hoisted(
     () => ({
+      cleanupClubJoinRequests:
+        vi.fn(
+          async () => ({
+            expiredAwaitingApprovalCount: 0,
+            expiredUnconfirmedCount: 0,
+            deletedAuthUserCount: 0,
+            keptAuthUserCount: 0,
+          }),
+        ),
+
       sendClaimableLineDeliveries:
         vi.fn(
           async () =>
@@ -70,6 +80,14 @@ vi.mock(
 );
 
 vi.mock(
+  "@/src/application/club/join/cleanup-club-join-requests",
+  () => ({
+    cleanupClubJoinRequests:
+      mocks.cleanupClubJoinRequests,
+  }),
+);
+
+vi.mock(
   "@/lib/security/submission-log-cleanup",
   () => ({
     deleteOldSecurityLogs:
@@ -86,6 +104,10 @@ import {
   GET as getDeleteOldSecurityLogs,
 } from "@/app/api/cron/delete-old-security-logs/route";
 
+import {
+  GET as getClubJoinRequests,
+} from "@/app/api/cron/club-join-requests/route";
+
 const CRON_SECRET =
   "test-cron-secret-32-characters-minimum";
 
@@ -101,6 +123,10 @@ const routes = [
   [
     "Storage削除",
     getStorageDeletions,
+  ],
+  [
+    "参加申請の整理",
+    getClubJoinRequests,
   ],
 ] as const;
 
@@ -263,6 +289,72 @@ expect(
     .runClaimableStorageDeletionJobs,
 ).toHaveBeenCalledTimes(1);
 
+      },
+    );
+
+    it(
+      "【追加】参加申請の整理は、件数だけを返し、失敗時は固定メッセージの500にする",
+      async () => {
+        vi.stubEnv(
+          "CRON_SECRET",
+          CRON_SECRET,
+        );
+
+        const request =
+          () =>
+            new Request(
+              "http://localhost/api/cron/club-join-requests",
+              {
+                headers: {
+                  authorization:
+                    `Bearer ${CRON_SECRET}`,
+                },
+              },
+            );
+
+        const ok =
+          await getClubJoinRequests(
+            request(),
+          );
+
+        expect(ok.status).toBe(200);
+        expect(await ok.json()).toEqual({
+          ok: true,
+          expiredAwaitingApprovalCount: 0,
+          expiredUnconfirmedCount: 0,
+          deletedAuthUserCount: 0,
+          keptAuthUserCount: 0,
+        });
+
+        mocks
+          .cleanupClubJoinRequests
+          .mockRejectedValueOnce(
+            new Error("secret detail"),
+          );
+
+        const spy =
+          vi.spyOn(console, "error")
+            .mockImplementation(
+              () => undefined,
+            );
+
+        const failed =
+          await getClubJoinRequests(
+            request(),
+          );
+
+        expect(failed.status).toBe(500);
+        expect(await failed.json()).toEqual({
+          ok: false,
+          message: "Cleanup failed",
+        });
+        expect(
+          JSON.stringify(
+            spy.mock.calls,
+          ),
+        ).not.toContain("secret detail");
+
+        spy.mockRestore();
       },
     );
   },
