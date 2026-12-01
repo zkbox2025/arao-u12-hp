@@ -639,7 +639,7 @@ export async function findActiveClubJoinLinkForOwner(
 }
 
 /**
- * 【追加】メール確認の前の申請を、取り消す(期限切れにする)。確認メールを送れなかったときの後始末に使う。
+ * メール確認の前の申請を、取り消す(期限切れにする)。確認メールを送れなかったときの後始末に使う。
  * 状態が、メール確認待ちで、クラブとAuthユーザーが一致するときだけ、更新する。
  * @param input 申請id・クラブid・確認前のAuthユーザーid。
  * @returns 取り消したらtrue。条件に合わなければfalse。
@@ -664,4 +664,60 @@ export async function cancelClubJoinRequestBeforeConfirmation(input: {
   });
 
   return result.count === 1;
+}
+
+/** クラブを問わず、本人の最新の申請を、表示用に返した結果。 */
+export type LatestOwnClubJoinRequest = {
+  requestId: string; // 申請のid(メール確認の数字の発行に使う)
+  clubName: string; // 申請先のクラブ名
+  timeZone: string; // 申請先のクラブのタイムゾーン(期限の表示に使う)
+  status: ClubJoinRequestStatus; // 申請の状態(期限を考慮済み)
+  createdAt: Date; // 申請の日時
+  verificationCode: string | null; // 承認待ちで期限内のときだけ、数字
+  codeExpiresAt: Date | null; // 数字の期限
+};
+
+/**
+ * ログイン中のAuthユーザー本人の、最新の申請を取得する(確認ページと状況ページで使う)。読取りのみ。
+ * 他人の申請は、authUserIdの一致で、除かれる。期限が過ぎたものは、整理の前でも、EXPIREDとして返す。
+ * @param input 本人のAuthユーザーid(・現在日時)。
+ * @returns 最新の申請。なければnull。
+ */
+export async function findLatestClubJoinRequestForAuthUser(input: {
+  authUserId: string; // ログイン中のAuthユーザーのid(認証済みの値)
+  now?: Date; // 現在日時(試験で固定するための任意の値)
+}): Promise<LatestOwnClubJoinRequest | null> {
+  assertUuid(input.authUserId); // UUIDの形式を検査する関数
+  const now = resolveNow(input); // 現在日時を決める関数
+
+  const request = await prisma.clubJoinRequest.findFirst({ // 条件に合う申請を1件探すPrismaのメソッド
+    where: { authUserId: input.authUserId },
+    orderBy: { createdAt: "desc" }, // 最新の申請
+    select: {
+      id: true,
+      createdAt: true,
+      status: true,
+      confirmationExpiresAt: true,
+      verificationCode: true,
+      codeExpiresAt: true,
+      club: { select: { name: true, timezone: true } }, // クラブ名とタイムゾーンだけを返す
+    },
+  });
+
+  if (!request) {
+    return null;
+  }
+
+  const status = resolveClubJoinRequestStatus(request, now); // 時刻を考慮した状態を決める関数
+  const showCode = status === "AWAITING_APPROVAL"; // 数字を見せるのは、承認待ちで期限内のときだけ
+
+  return {
+    requestId: request.id,
+    clubName: request.club.name,
+    timeZone: request.club.timezone,
+    status,
+    createdAt: request.createdAt,
+    verificationCode: showCode ? request.verificationCode : null,
+    codeExpiresAt: showCode ? request.codeExpiresAt : null,
+  };
 }

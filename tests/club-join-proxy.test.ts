@@ -14,6 +14,10 @@ import {
   CLUB_JOIN_CONTEXT_COOKIE_NAME, // 参加リンクの背景データのCookie名
   parseClubJoinContext, // Cookieの値から背景データを復元する関数
 } from "@/src/infrastructure/security/club-join-context";
+import {
+  CLUB_JOIN_CONFIRM_COOKIE_NAME, // 確認メールの背景データのCookie名
+  parseClubJoinConfirmContext, // 確認メールのCookieの値から背景データを復元する関数
+} from "@/src/infrastructure/security/club-join-confirm-context";
 import { hashToken } from "@/src/infrastructure/security/token"; // トークンのハッシュを作る関数
 
 const RAW_TOKEN = "B".repeat(43); // 形式だけが正しい試験用のトークン
@@ -71,6 +75,56 @@ describe("参加リンクの入口(proxy)", () => { // クエリのCookie化と�
       expect(response.headers.get("location")).toBeNull();
       expect(response.headers.get("cache-control")).toBe("no-store");
       // 【追加】POSTのOriginが"null"にならないよう、同じサイト内だけリファラーを許す
+      expect(response.headers.get("referrer-policy")).toBe("same-origin");
+    }
+  });
+});
+
+describe("確認メールのリンクの入口(proxy)", () => { // 【追加】token_hashのCookie化と転送
+  const TOKEN_HASH = "a1B2c3D4e5F6g7H8i9J0"; // 形式だけが正しい試験用のトークン
+
+  /**
+   * 試験用の確認メールのリンクへのリクエストを作る。
+   * @param search クエリ文字列。
+   * @param method HTTPメソッド。
+   * @returns NextRequest。
+   */
+  function confirmRequest(search: string, method = "GET"): NextRequest {
+    return new NextRequest(`https://app.example.test/club-join/confirm${search}`, { method }); // リクエストを作るNext.jsのクラス
+  }
+
+  it("matcherに、確認ページと状況ページを含む", () => {
+    expect(config.matcher).toContain("/club-join/confirm");
+    expect(config.matcher).toContain("/club-join/status");
+  });
+
+  it("token_hashを、Cookieに移し、クエリのないURLへ転送する", async () => {
+    const response = await proxy(confirmRequest(`?token_hash=${TOKEN_HASH}`));
+    const location = new URL(response.headers.get("location") ?? "");
+
+    expect(response.status).toBe(307);
+    expect(location.pathname).toBe("/club-join/confirm");
+    expect(location.search).toBe("");
+    expect(location.href).not.toContain(TOKEN_HASH);
+    expect(parseClubJoinConfirmContext(response.cookies.get(CLUB_JOIN_CONFIRM_COOKIE_NAME)?.value)).toMatchObject({
+      tokenHash: TOKEN_HASH,
+    });
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+  });
+
+  it("不正なクエリは、固定のエラーつきのURLへ転送し、Cookieを消す", async () => {
+    const response = await proxy(confirmRequest("?token_hash=short"));
+    const location = new URL(response.headers.get("location") ?? "");
+
+    expect(location.searchParams.get("error")).toBe("invalid-link");
+    expect(response.cookies.get(CLUB_JOIN_CONFIRM_COOKIE_NAME)?.value).toBe("");
+  });
+
+  it("クエリのない表示・POSTは、そのまま通す(Originが空にならない方針)", async () => {
+    for (const method of ["GET", "POST"]) {
+      const response = await proxy(confirmRequest("", method));
+      expect(response.headers.get("location")).toBeNull();
       expect(response.headers.get("referrer-policy")).toBe("same-origin");
     }
   });
