@@ -1056,4 +1056,92 @@ describeDatabase("参加リンク・申請のRepository", () => { // DB結合テ
       expect(await db.clubJoinRequest.count({ where: { clubId: club.clubId } })).toBe(0);
     });
   });
+  describe("【追加】期限切れの整理(Cron)", () => { // J6:EXPIREDにして、安全なAuth候補だけを返す
+    const farFuture = later(60 * DAY); // すべての期限を過ぎた時刻
+    const sweep = (at: Date) => repository.expireClubJoinRequests({ now: at, limit: 1_000 }); // 整理を実行する関数
+
+    it("期限が過ぎた承認待ちだけを、EXPIREDにする(期限内は、そのまま)", async () => { // 承認待ちの期限
+      const club = await createClub();
+      const linkId = await createLink(club);
+      const old = await createAwaiting(club, linkId);
+      const fresh = await createAwaiting(club, linkId);
+      await db.clubJoinRequest.update({
+        where: { id: old.id },
+        data: { codeExpiresAt: later(2_000) }, // 数字の期限を、発行の直後にする
+      });
+
+      const result = await sweep(later(3_000));
+      expect(result.expiredAwaitingApprovalCount).toBeGreaterThanOrEqual(1);
+      expect(await db.clubJoinRequest.findUniqueOrThrow({ where: { id: old.id } })).toMatchObject({
+        status: "EXPIRED",
+      });
+      expect(await db.clubJoinRequest.findUniqueOrThrow({ where: { id: fresh.id } })).toMatchObject({
+        status: "AWAITING_APPROVAL",
+      });
+    });
+
+    it("メール確認の期限が過ぎた申請をEXPIREDにして、Authの候補を返す(承認済みなどは、触れない)", async () => { // 確認前の期限
+      const club = await createClub();
+      const linkId = await createLink(club);
+      const unconfirmed = await createRequest(club, linkId);
+      const approved = await createAwaiting(club, linkId);
+      users.add(approved.authUserId);
+      await repository.approveClubJoinRequest({
+        clubId: club.clubId,
+        actorMembershipId: club.membershipId,
+        requestId: approved.id,
+        now: later(2_000),
+      });
+
+      const result = await sweep(farFuture);
+      expect(result.unconfirmedRequests).toContainEqual({
+        authUserId: unconfirmed.input.authUserId,
+        email: unconfirmed.input.email,
+      });
+      expect(result.unconfirmedRequests.map((r) => r.authUserId)).not.toContain(approved.authUserId);
+      expect(await db.clubJoinRequest.findUniqueOrThrow({ where: { id: unconfirmed.id } })).toMatchObject({
+        status: "EXPIRED",
+      });
+      expect(await db.clubJoinRequest.findUniqueOrThrow({ where: { id: approved.id } })).toMatchObject({
+        status: "APPROVED",
+      });
+    });
+
+    it("上限件数を超える分は、次回に回し、不正な上限は拒否する", async () => { // 1回の処理量
+      const club = await createClub();
+      const linkId = await createLink(club);
+      await createRequest(club, linkId);
+      await createRequest(club, linkId);
+      await sweep(farFuture); // 先に、残りを片づける
+      const a = await createRequest(club, linkId, { at: later(3_000) });
+      const b = await createRequest(club, linkId, { at: later(4_000) });
+      const first = await repository.expireClubJoinRequests({ now: farFuture, limit: 1 });
+      expect(first.unconfirmedRequests).toHaveLength(1);
+      const second = await repository.expireClubJoinRequests({ now: farFuture, limit: 1 });
+      expect(second.unconfirmedRequests).toHaveLength(1);
+      expect([...first.unconfirmedRequests, ...second.unconfirmedRequests].map((r) => r.authUserId).sort()).toEqual(
+        [a.input.authUserId, b.input.authUserId].sort(),
+      );
+      await expect(repository.expireClubJoinRequests({ now: farFuture, limit: 0 })).rejects.toThrow();
+    });
+
+    it("Authユーザーを削除してよいのは、会員・AppUser・運営者・進行中の申請がないときだけ", async () => { // 削除の条件
+      const club = await createClub();
+      const linkId = await createLink(club);
+      const plain = await createRequest(club, linkId);
+      await sweep(farFuture);
+      expect(await repository.isClubJoinAuthUserDeletable(plain.input.authUserId)).toBe(true);
+
+      const withApp = await createRequest(club, linkId, { at: later(5_000) });
+      users.add(withApp.input.authUserId);
+      await db.appUser.create({ data: { id: withApp.input.authUserId, email: withApp.input.email } });
+      await sweep(farFuture);
+      expect(await repository.isClubJoinAuthUserDeletable(withApp.input.authUserId)).toBe(false);
+
+      const stillOpen = await createRequest(club, linkId, { at: later(6_000) });
+      expect(await repository.isClubJoinAuthUserDeletable(stillOpen.input.authUserId)).toBe(false);
+
+      expect(await repository.isClubJoinAuthUserDeletable("not-a-uuid")).toBe(false);
+    });
+  });
 });

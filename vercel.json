@@ -4,6 +4,10 @@
     {
       "path": "/api/cron/delete-old-security-logs",
       "schedule": "0 18 * * *"
+    },
+    {
+      "path": "/api/cron/club-join-requests",
+      "schedule": "17 18 * * *"
     }
   ]
 }
