@@ -29,6 +29,7 @@ export default function RootLayout({
   return (
     <html
       lang="ja"
+      data-scroll-behavior="smooth" /* 【追加】Next.js 16で、画面遷移時にsmoothスクロールを一時的にautoへ切り替えさせ、遷移先を最上部から表示する属性 */
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">{children}</body>

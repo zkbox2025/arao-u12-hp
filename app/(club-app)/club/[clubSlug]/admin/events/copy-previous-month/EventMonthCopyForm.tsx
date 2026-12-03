@@ -191,9 +191,7 @@ export function EventMonthCopyForm({ // 複製予定の選択フォームCompone
       aria-busy={pending}
     >
       <p>選択した予定をDRAFT（下書き）として作成します。公開・LINE通知は行いません。</p>
-      <p>PDF・既読・個人メモ・LINE履歴はコピーしません。</p>
-      <p>表示timezone: {timezone}（UTC offset・秒・ミリ秒を表示）</p>
-      <p>終日予定の終了日時は、その日時を含まない境界です。</p>
+      <p>PDF・既読・個人メモ・LINE履歴はコピーできません。</p>{/* 【修正】文言を「コピーできません」へ変更し、表示timezoneと終日予定の説明を削除 */}
       {/* フォーム全体の固定エラーを表示するComponent。 */}
       <FormErrorAlert message={state.formError} />
       {(["targetMonth", "requestId", "previewFingerprint", "selectedEventIds"] as const).map( // エラー項目の読取専用型 / 項目エラーを表示するメソッド
@@ -350,8 +348,11 @@ export function EventMonthCopyForm({ // 複製予定の選択フォームCompone
       )}
       {attempted && !saved ? <p>送信後の選択は固定しています。変更には再previewが必要です。</p> : null}
       {!pending && !saved && canRepreview ? (
-        <div className="flex gap-4">
-          <a href={previewHref}>選択を変更・previewを再取得（新しい操作）</a>
+        <div className="flex flex-col items-start gap-2">{/* 【修正】2つのリンクを縦に並べて読みやすくする */}
+          {/* 【修正】再取得リンクは、送信後に選択を変えたいときだけ必要なため、送信前は表示しない */}
+          {attempted ? (
+            <a href={previewHref}>選択を変更・previewを再取得（新しい操作）</a>
+          ) : null}
           <a href={cancelHref}>月別管理ページへ戻る</a>
         </div>
       ) : null}

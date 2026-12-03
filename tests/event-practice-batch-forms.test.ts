@@ -30,6 +30,7 @@ const mocks = vi.hoisted( // hookをimport前に用意する関数
     action: vi.fn(), // Action hookのmock生成関数
     id: vi.fn(), // ID hookのmock生成関数
     transition: vi.fn(), // transitionのmock生成関数
+    effect: vi.fn(), // 【追加】effect hookのmock生成関数（Node試験ではDOMがないため何もしない）
   }),
 );
 vi.mock("react", // Reactのhookを置換する関数
@@ -43,6 +44,7 @@ vi.mock("react", // Reactのhookを置換する関数
     useActionState: mocks.action, // Action hookのmock関数参照
     useId: mocks.id, // ID hookのmock関数参照
     startTransition: mocks.transition, // transitionのmock関数参照
+    useEffect: mocks.effect, // 【追加】effect hookのmock関数参照（エラー項目へのスクロールはDOMがないため試験しない）
   }),
 );
 
@@ -493,9 +495,10 @@ it("共通入力をpreviewし、全候補・日時・重複・除外・警告を
     vi.mocked(value.previewAction).mockResolvedValue(result); // mock型取得関数 / preview結果設定メソッド
     const tree = await preview(); // previewを完了する関数
     const html = renderToStaticMarkup(tree); // 実HTML描画の関数
-    for (const text of ["候補件数: 3", "選択可能: 2", "Asia/Tokyo", "GMT+09:00", "2026-11-07", "完全一致", "曖昧な現地時刻", "集合時刻が開始時刻より後", "DRAFT", "PDF"]) {
+    for (const text of ["候補件数: 3", "選択可能: 2", "GMT+09:00", "2026-11-07", "完全一致", "曖昧な現地時刻", "集合時刻が開始時刻より後", "DRAFT", "PDF"]) {
       expect(html).toContain(text); // 期待値生成関数 / 表示文言検証メソッド
     }
+    expect(html).not.toContain("表示timezone"); // 【追加】削除した表示が出ないことの検証メソッド
     expect(html).not.toContain("<img"); // 期待値生成関数 / HTML注入防止の検証メソッド
     expect(html).toContain("&lt;img"); // 期待値生成関数 / エスケープ検証メソッド
     const boxes = nodes(nodes(tree, "form")[1], "input"); // 候補checkboxを検索する関数

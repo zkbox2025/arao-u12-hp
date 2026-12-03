@@ -209,10 +209,10 @@ export default async function ClubMembersPage({
             メンバー管理
           </h1>
           <Link
-            href={`${basePath}/admin/events`}
+            href={`${basePath}/account`} /* 【修正】戻り先を管理者用イベント一覧からマイページへ変更 */
             className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
           >
-            管理者用イベント一覧へ戻る
+            マイページへ戻る
           </Link>
         </div>
         <p className="text-sm text-slate-600">

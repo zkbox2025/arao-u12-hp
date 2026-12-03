@@ -5,6 +5,7 @@
 import {
   startTransition,
   useActionState,
+  useEffect, // 【追加】描画後にエラー項目へスクロールする副作用を登録するhook
   useId,
   useRef,
   useState,
@@ -56,7 +57,7 @@ type CreateAction = (
  */
 type Props = { 
   initialValues: EventPracticeBatchFormValues; // 初期の定期練習のフォーム入力値
-  timezone: string; // 表示用クラブtimezoneの文字列型
+  timezone: string; // 表示用クラブtimezoneの文字列型（【修正】画面の説明文は削除したが、ページとの受け渡しの契約は維持するため残す）
   previewAction: PreviewAction; // preview 表示Actionの関数型
   createAction: CreateAction; // 保存Actionの関数型
   cancelHref: string; // 同クラブ・対象月の管理一覧URL型
@@ -333,7 +334,6 @@ function SelectionForm({ // 選択・保存を扱うComponent
     >
       <p>候補件数: {ready.candidateCount} / 選択可能: {ready.selectableCount}</p>
       <p aria-live="polite">選択件数: {selected.length}</p>
-      <p>表示timezone: {ready.timezone}</p>
       <p>選択した予定をDRAFT（下書き）で作成します。公開・LINE通知・PDF追加は行いません。</p>
       {/* フォーム全体のエラーを表示するComponent */}
       <FormErrorAlert message={state.formError} />
@@ -483,7 +483,6 @@ function SelectionForm({ // 選択・保存を扱うComponent
  */
 export function EventPracticeBatchForm({ // 定期練習の共通入力・previewフォームComponent
   initialValues,
-  timezone,
   previewAction,
   createAction,
   cancelHref,
@@ -539,6 +538,26 @@ export function EventPracticeBatchForm({ // 定期練習の共通入力・previe
     initial,
   );
   const current = run.revision === revision;//送信結果の変更番号（revision）をcurrentとする
+  const previewFormRef = useRef<HTMLFormElement>(null); // 【追加】preview入力フォームのDOMを参照するref（エラー項目の探索用）
+  /**
+   * 【追加】previewがエラーで返ったとき、最初のエラー項目（なければエラー表示）へスクロールし、項目にはフォーカスする。
+   */
+  useEffect(() => { // 【追加】描画後にエラー位置へ移動する副作用を登録するhook
+    if (!current || run.state.status !== "error") {
+      return; // 現在の入力に対するエラーでなければ何もしない
+    }
+    const form = previewFormRef.current; // 【追加】preview入力フォームのDOM
+    if (form === null) {
+      return;
+    }
+    const invalidField = form.querySelector<HTMLElement>('[aria-invalid="true"]'); // 【追加】最初のエラー項目を探すメソッド
+    const target = invalidField ?? form.querySelector<HTMLElement>('[role="alert"]'); // 【追加】項目がなければフォーム全体のエラー表示を探すメソッド
+    if (target === null) {
+      return;
+    }
+    target.scrollIntoView({ behavior: "smooth", block: "center" }); // 【追加】固定ヘッダーに隠れない中央へスクロールするメソッド
+    invalidField?.focus({ preventScroll: true }); // 【追加】エラー項目へフォーカスを移すメソッド（スクロールは上で行う）
+  }, [current, run]); // 【追加】送信結果が変わるたびに実行する
   const ready = current && run.state.status === "success" ? run.state : null;//送信結果の変更番号（revision）があり、かつ送信結果が成功の場合、送信結果のステイトをreadyとする
   /**
    * 今画面に表示されているプレビューが古いことをシステム全体に通知し、バージョンを1つ進める関数
@@ -599,8 +618,9 @@ export function EventPracticeBatchForm({ // 定期練習の共通入力・previe
   }
   return (
     <div className="space-y-6">
-      <p>表示timezone: {timezone}。共通入力を確認してからpreviewを作成してください。</p>
+      <p>共通入力を確認してからpreviewを作成してください。</p>{/* 【修正】表示timezoneの表示を削除 */}
       <form
+        ref={previewFormRef /* 【追加】エラー項目探索用のフォーム参照 */}
         method="post"
         onSubmit={beginPreview /* previewを送信する関数 */}
         aria-busy={pending}
@@ -640,8 +660,8 @@ export function EventPracticeBatchForm({ // 定期練習の共通入力・previe
           onRestart={restart /* 新しいpreviewを作成できる状態へ戻す関数 */}
         />
       ) : null}
-      {/* 【修正】ボタンと別の行に表示する戻りリンクの囲み */}
-      {!locked ? (
+      {/* 【修正】previewが出ている間は選択フォーム側に戻りリンクがあるため、重複させない */}
+      {!locked && !ready ? (
         <div>
           <a href={cancelHref}>月別管理ページへ戻る</a>
         </div>
