@@ -39,6 +39,13 @@ describe("クラブアプリのmanifest", () => { // テストグループを定
   });
 });
 
+describe("iOSのホーム画面アイコン", () => { // 【追加】テストグループを定義する関数
+  it("iOSが固定で探すパスにも、HPと同じアイコンを置く", () => { // 【追加】テストケースを定義する関数
+    const fixed = readFileSync("public/apple-touch-icon.png"); // 【追加】ファイル読込関数
+    expect(fixed.equals(readFileSync("app/apple-icon.png"))).toBe(true); // 【追加】内容比較メソッド / ファイル読込関数 / 期待値関数
+  });
+});
+
 describe("既存HPへの非影響", () => { // テストグループを定義する関数
   it("ルートのmanifest規約ファイルを置かず、HP共通レイアウトにmanifestを付けない", () => { // テストケースを定義する関数
     for (const name of ["manifest.ts", "manifest.json", "manifest.webmanifest"]) {
