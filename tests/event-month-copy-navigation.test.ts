@@ -234,7 +234,7 @@ it("既存の一覧条件・状態別件数・カレンダーへの値を維持�
     expect(calendar.events[0].hasAttachments).toBe(true); // 期待値生成関数 / 添付表示の互換性を検証するメソッド
     expect(html).toContain("status=DRAFT&amp;month=2026-01&amp;genre=PRACTICE"); // 期待値生成関数 / 前月リンク条件を検証するメソッド
     expect(html).toContain("status=DRAFT&amp;date=2026-02-01&amp;genre=PRACTICE"); // 期待値生成関数 / 日別リンク条件を検証するメソッド
-    expect(html).toContain("公開済み・下書きの全ジャンル"); // 期待値生成関数 / 複製候補の説明を検証するメソッド
+    expect(html).not.toContain("公開済み・下書きの全ジャンル"); // 【修正】削除した複製候補の説明が出ないことを検証するメソッド
   },
 );
 
