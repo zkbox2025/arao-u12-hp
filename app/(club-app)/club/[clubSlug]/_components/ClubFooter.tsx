@@ -167,6 +167,49 @@ function getActiveFooterItem( // 【追加】会員用・管理用パスから�
   return null;
 }
 
+/**
+ * フッター項目に対応するアイコンを表示する。
+ * 読み上げにはリンク内の文字を使うため、アイコンは読み上げ対象外にする。
+ */
+function FooterIcon({
+  item,
+}: {
+  item: FooterItem;
+}) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={22}
+      height={22}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {item === "events" ? (
+        <>
+          <rect x="3" y="5" width="18" height="16" rx="2" />
+          <path d="M16 3v4M8 3v4M3 11h18" />
+          <path d="M8 15h2M14 15h2M8 18h2" />
+        </>
+      ) : item === "notice" ? (
+        <>
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+          <path d="M10 21h4" />
+        </>
+      ) : (
+        <>
+          <circle cx="12" cy="8" r="4" />
+          <path d="M5 21v-2a7 7 0 0 1 14 0v2" />
+        </>
+      )}
+    </svg>
+  );
+}
 
 /**
  * 【追加】クラブslugと現在のパスを使い、表示対象のページで会員用または管理用の共通フッターを返す。
@@ -242,43 +285,75 @@ export function ClubFooter({ // 【追加】現在のクラブとパスに対応
       },
     ];
 
-  return (
-    <footer className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white/95 px-3 py-3 backdrop-blur">
+   return (
+        <footer
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white/95 px-3 backdrop-blur"
+      style={{
+        paddingTop: "12px",
+        paddingBottom:
+          "calc(20px + max(24px, env(safe-area-inset-bottom, 0px)))",
+      }}
+    >
       <nav
         aria-label="クラブアプリ"
         className="mx-auto grid w-full max-w-3xl grid-cols-3 gap-2"
       >
-        {items.map( // 【追加】配列の各要素を表示用のデータや要素へ変換するメソッド
-          /**
-           * 【追加】フッター項目を受け取り、現在位置の強調表示を付けたナビゲーションリンクを返す。
-           */
-          (item) => { // 【追加】ナビゲーション項目を表示へ変換するコールバック
-            const selected =//今作っているボタン（id）が光らせるべきメニュー（activeItem）と一致しているか判定する
-              item.id ===
-              activeItem;
+        {items.map((item) => {
+          const selected =
+            item.id === activeItem;
 
-            return (
-              <Link /* 【追加】Next.jsのページ遷移用リンクComponent */
-                prefetch={false /* 【追加】先読み中の遷移で本文が空になる競合を回避する */}
-                key={item.id}
-                href={item.href}
-                aria-current={
-                  selected
-                    ? "page"
-                    : undefined
-                }
+          return (
+            <Link
+              prefetch={false}
+              key={item.id}
+              href={item.href}
+              aria-current={
+                selected ? "page" : undefined
+              }
+              style={{
+                height: "56px",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "2px",
+              }}
+              className={
+                selected
+                  ? "rounded-lg text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                  : "rounded-lg text-neutral-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+              }
+            >
+              <span
+                style={{
+                  width: "52px",
+                  height: "28px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
                 className={
                   selected
-                    ? "rounded-full bg-blue-600 px-3 py-2 text-center text-sm font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-                    : "rounded-full border border-neutral-300 bg-white px-3 py-2 text-center text-sm font-medium text-neutral-700 hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                    ? "rounded-full bg-blue-100"
+                    : "rounded-full"
+                }
+              >
+                <FooterIcon item={item.id} />
+              </span>
+
+              <span
+                className={
+                  selected
+                    ? "whitespace-nowrap text-xs font-bold leading-4"
+                    : "whitespace-nowrap text-xs font-medium leading-4"
                 }
               >
                 {item.label}
-                {/* 【追加】Next.jsのページ遷移用リンクComponent */}
-              </Link>
-            );
-          },
-        )}
+              </span>
+            </Link>
+          );
+        })}
       </nav>
     </footer>
   );

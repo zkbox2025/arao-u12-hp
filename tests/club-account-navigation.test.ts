@@ -123,6 +123,16 @@ describe("管理リンク", () => {
 },
 );
 
+describe("ヘルプ・使い方リンク", () => { // 【追加】テストグループを定義する関数
+  it.each(["OWNER", "COACH", "OFFICER", "MEMBER"] as const)( // 【追加】役割ごとの繰り返し定義メソッド
+    "%sにもヘルプへのリンクを表示する", // 【追加】
+    (role) => { // 【追加】役割を受け取るコールバック
+      expect(html({ role })).toContain('href="/club/club-a/help"'); // 【追加】描画関数 / 期待値関数
+      expect(html({ role })).toContain("ヘルプ・使い方"); // 【追加】描画関数 / 期待値関数
+    },
+  );
+});
+
 describe("外部リンクとログアウト", () => {
   it("別タブの外部リンクにはnoopener/noreferrerを指定する", () => {
     const output = html();

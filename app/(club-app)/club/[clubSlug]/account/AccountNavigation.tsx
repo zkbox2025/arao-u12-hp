@@ -59,6 +59,10 @@ export function AccountNavigation({
             </Link>
           </>
         ) : null}
+        {/* 全ての役割に表示するヘルプ。管理者用メニューの認可に依存させない */}
+        <Link href={`${basePath}/help`} className={LINK_CLASS}>
+          ヘルプ・使い方
+        </Link>
         {canSwitchClub ? (
           <Link href="/club/select" className={LINK_CLASS}>
             クラブを切り替える
