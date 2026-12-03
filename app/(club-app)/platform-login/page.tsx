@@ -71,7 +71,7 @@ export default async function PlatformLoginPage() { // PlatformログインPage�
         <header className="space-y-2 text-center">
           <h1 className="text-2xl font-bold">Platformログイン</h1>
           <p className="text-sm text-gray-600">
-            運営者用アカウントでログインしてください。
+            開発者用アカウントでログインしてください。{/* 【修正】「運営者用」を「開発者用」へ変更 */}
           </p>
         </header>
 

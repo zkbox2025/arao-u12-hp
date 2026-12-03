@@ -272,9 +272,12 @@ it("XSS文字列を解釈せず、新旧日時・timezone・offset・補正・�
     expect(html).not.toContain("<img"); // 期待値生成関数 / XSS非解釈を検証するメソッド
     for (const text of [
       "&lt;img", "2026/01/31", "2026/02/28", ".123", "GMT+09:00",
-      "Asia/Tokyo", "月末補正", "DRAFT", "PDF",
+      "月末補正", "DRAFT", "PDF", "コピーできません", // 【修正】表示timezoneの説明を削除したため「Asia/Tokyo」を外し、文言の修正を確認する
     ]) {
       expect(html).toContain(text); // 期待値生成関数 / 表示文字列を検証するメソッド
+    }
+    for (const text of ["表示timezone", "終日予定の終了日時", "コピーしません"]) { // 【追加】削除・修正した説明が残っていないことを確認する
+      expect(html).not.toContain(text); // 期待値生成関数 / 含まれないことを検証するメソッド
     }
   },
 );

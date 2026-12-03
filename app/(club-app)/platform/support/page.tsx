@@ -23,6 +23,12 @@ import {
   getPlatformSupport, //DBからプラットフォームページで使うデータを一式を取得する関数
 } from "@/src/application/platform/support/get-platform-support";
 import {
+  findActiveClubMemberships, // 【追加】本人のACTIVEなクラブ所属を取得する関数
+} from "@/app/(club-app)/club/find-active-club-memberships";
+import {
+  getAppEnabledMemberships, // 【追加】クラブ運営アプリが使える所属だけに絞る関数
+} from "@/domain/club/club-login-destination";
+import {
   SupportReportFilters, // プラットフォームページのサポート報告一覧をクラブやステータス、カテゴリで絞り込みをするプルダウンの関数
 } from "./SupportReportFilters";
 import {
@@ -57,6 +63,33 @@ function initialState(version: string): PlatformSupportActionState { //更新日
  */
 function tableKey(query: PlatformSupportQuery): string { //検証済み検索型 
   return [query.clubId ?? "", query.status ?? "", query.category ?? "", query.page].join(":"); // 検証済み条件だけを連結するメソッド
+}
+
+/**
+ * 【追加】マイページへ戻るボタンの遷移先を決める。
+ * 利用できるクラブが1つならそのマイページ、複数ならクラブ選択、取得できない・所属なしならnull。
+ */
+async function findMyPageLink( // 【追加】戻り先リンクを求める非同期関数
+  userId: string, // 【追加】Authで確認した本人IDの文字列型
+): Promise<{ href: string; label: string } | null> { // 【追加】リンク先と表示名の型、またはnull
+  try {
+    const memberships = getAppEnabledMemberships( // 【追加】アプリが使える所属だけに絞る関数
+      await findActiveClubMemberships(userId), // 【追加】本人のACTIVEな所属を取得する関数
+    );
+    if (memberships.length === 1) {
+      return {
+        href: `/club/${encodeURIComponent(memberships[0].club.slug)}/account`, // 【追加】パスへ埋め込む値をURL用にエンコードする関数
+        label: "マイページへ戻る",
+      };
+    }
+    if (memberships.length > 1) {
+      return { href: "/club/select", label: "クラブ選択へ戻る" };
+    }
+    return null;
+  } catch (error) {
+    unstable_rethrow(error); // 【追加】Nextの制御例外だけを再送出する関数
+    return null; // 取得できなくても、サポート報告の表示は止めない
+  }
 }
 
 /**
@@ -107,8 +140,10 @@ function InvalidQuery() { // 不正query表示のComponent関数
 export default async function PlatformSupportPage({ searchParams }: Props) { // 管理一覧PageのComponent関数 / props型
   let query: PlatformSupportQuery | null = null; // 検証後だけ保持する一覧条件の型（デフォルトはnull）
   let result: PlatformSupportListResult | null = null; //一覧取得の成功値と固定失敗分類の型（デフォルトはnull）
+  let myPageLink: { href: string; label: string } | null = null; // 【追加】マイページへ戻るボタンの遷移先（なければnull）
   try {
     const access = await requirePlatformAdmin(); //DBから本人の有効なDEVELOPERまたはSUPPORTを要求し、Platform専用背景データを返す
+    myPageLink = await findMyPageLink(access.userId); // 【追加】戻り先リンクを求める関数
     const validation = parseSupportReportQuery(await searchParams); //サポート報告管理ページの検索条件が正しいかを検証した上でデータを整形する関数
     if (validation.success) {
       query = validation.data;
@@ -168,7 +203,19 @@ export default async function PlatformSupportPage({ searchParams }: Props) { // 
   );
   return (
     <section className="space-y-5">
-      <h1 className="text-2xl font-bold">サポート報告</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">{/* 【追加】見出しと戻るボタンを同じ行に置く */}
+        <h1 className="text-2xl font-bold">サポート報告</h1>
+        {myPageLink !== null ? (
+          // 【追加】マイページ（またはクラブ選択）へ戻るNext Link Component
+          <Link
+            href={myPageLink.href}
+            prefetch={false}
+            className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          >
+            {myPageLink.label}
+          </Link>
+        ) : null}
+      </div>
       <p className="text-sm text-slate-600">全クラブの報告を新しい順に50件ずつ表示します。</p>
       {/* 検証済み条件と限定クラブ候補だけを渡す検索Component */}
       <SupportReportFilters
