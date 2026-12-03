@@ -2,6 +2,9 @@
 //クラブ運営アプリのログイン後のレイアウト
 
 import type {
+  Metadata,//ページのmetadataの型
+} from "next";
+import type {
   ReactNode,
 } from "react";
 
@@ -26,11 +29,34 @@ import {
 } from "@/domain/club/plan-features";//アプリが利用できない場合の表示関数
 
 import {
+  CLUB_APP_MANIFEST_PATH,//クラブアプリのmanifestの配信パス
+} from "@/domain/club/account/club-app-manifest";
+import {
+  getAddToHomeScreenKeys,//案内の利用者・ログインの印(ハッシュ)を作る関数
+} from "@/src/application/club/account/get-add-to-home-screen-keys";
+
+import {
+  AddToHomeScreenNotice,//ホーム画面への追加を案内する帯のComponent
+} from "./_components/AddToHomeScreenNotice";
+import {
   ClubFooter,
 } from "./_components/ClubFooter";
 import {
   ClubHeader,
 } from "./_components/ClubHeader";
+
+/**
+ * クラブアプリの画面だけに、ホーム画面用のmanifestとiOS用の設定を付ける。
+ * 既存HP(app/(public)など)にはmanifestを付けない。
+ */
+export const metadata: Metadata = {
+  manifest: CLUB_APP_MANIFEST_PATH, // manifestへのlink
+  appleWebApp: {
+    capable: true, // iOSでWebアプリとして開く設定
+    title: "ARAO U-12", // iOSのホーム画面に出す名前
+    statusBarStyle: "default", // iOSのステータスバーの表示
+  },
+};
 
 type Props = {
   children: ReactNode;
@@ -107,6 +133,12 @@ export default async function ClubAppLayout({
     appEnabledMemberships.length >
     1;
 
+  // 【追加】案内の利用者・ログインの印。取得できない場合は案内を出さない。
+  const addToHomeScreenKeys =
+    await getAddToHomeScreenKeys(//ハッシュ化した印を作る関数
+      context.userId,
+    );
+
   return (
     <div className="min-h-screen bg-slate-50">
       <ClubHeader
@@ -121,7 +153,20 @@ export default async function ClubAppLayout({
         }
       />
 
-      <main className="mx-auto max-w-3xl px-4 py-4 pb-24">
+           <main
+        className="mx-auto max-w-3xl px-4 py-4"
+        style={{
+          paddingBottom:
+            "calc(144px + env(safe-area-inset-bottom, 0px))",
+        }}
+      >
+        {addToHomeScreenKeys ? (
+          <AddToHomeScreenNotice
+            userKey={addToHomeScreenKeys.userKey}
+            loginKey={addToHomeScreenKeys.loginKey}
+            helpHref={`/club/${encodeURIComponent(context.club.slug)}/help#add-to-home-screen`}
+          />
+        ) : null}
         {children}
       </main>
 
