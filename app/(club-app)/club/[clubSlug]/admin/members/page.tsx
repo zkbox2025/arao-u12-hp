@@ -50,6 +50,10 @@ import {
 } from "./ClubMemberEditDialog";
 import { ClubJoinRequestList } from "./ClubJoinRequestList";//【追加】参加の承認待ちの一覧(承認・却下)
 import { ClubJoinLinkPanel } from "./ClubJoinLinkPanel";//【追加】参加リンク(URL・QRコード)の発行・無効化のエリア
+import {
+  ClubMemberSearchList,//【追加】検索ボックス付きのメンバー一覧Component
+  type ClubMemberSearchItem,//【追加】絞り込み対象の1メンバー分のデータ型
+} from "./ClubMemberSearchList";
 import { ClubMemberInviteForm } from "./ClubMemberInviteForm";//クラブ招待フォーム（招待メールを送信するためのフォーム）
 import { ClubInvitationOperations } from "./ClubInvitationOperations";//招待キャンセル（ダイアログつき）と招待再送のボタン操作を一括管理するUIコンポーネント
 import {
@@ -193,6 +197,104 @@ export default async function ClubMembersPage({
         member.status === "ACTIVE",
     ).length;
 
+  // 【追加】検索ボックス付き一覧へ渡す、メンバーごとのカードと検索対象の文字列
+  const memberSearchItems: ClubMemberSearchItem[] =
+    members.map((member) => {//メンバーを一覧の表示データへ変換するメソッド
+      const initialState:
+        ClubMemberUpdateActionState =
+          createInitialActionState(//編集画面はDBから取得した既存のデータが入る
+            buildClubMemberUpdateInitialValues(//編集フォームでの入力欄の初期値を出す関数
+              member,
+            ),
+          );
+
+      const action =
+        updateClubMembershipAction.bind(//OWNERが同じクラブのMembershipのrole・statusを更新するアクション関数に引数の一部をあらかじめ入れておく
+          null,
+          access.club.slug,
+          member.id,
+        );
+
+      //最後のオーナー（オーナー数が一人）であることの判定
+      const isLastActiveOwner =
+        member.role === "OWNER" &&
+        member.status === "ACTIVE" &&
+        activeOwnerCount === 1;
+
+      return {
+        id: member.id,
+        searchText: [
+          member.displayName,
+          member.displayEmail,
+          getClubMemberRoleLabel(member.role),//権限の日本語ラベルを返す関数
+          getClubMembershipStatusLabel(member.status),//在籍状態の日本語ラベルを返す関数
+        ].join(" "),
+        content: (
+          <>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0 space-y-2">
+                <h3 className="wrap-break-word text-lg font-bold text-slate-900">
+                  {member.displayName}
+                </h3>
+                <p className="break-all text-sm text-slate-700">
+                  {member.displayEmail}
+                </p>
+              </div>
+              <ClubMemberEditDialog
+                member={member}
+                initialState={initialState}
+                action={action}
+                isLastActiveOwner={isLastActiveOwner}
+              />
+            </div>
+
+            <dl className="mt-4 grid gap-3 border-t border-slate-100 pt-4 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="font-bold text-slate-700">権限</dt>
+                <dd className="mt-1 text-slate-900">
+                  {getClubMemberRoleLabel(member.role)}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-bold text-slate-700">在籍状態</dt>
+                <dd className="mt-1 text-slate-900">
+                  {getClubMembershipStatusLabel(member.status)}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-bold text-slate-700">招待処理</dt>
+                <dd className="mt-1 text-slate-900">
+                  {member.invitationStatus
+                    ? getClubInvitationStatusLabel(
+                        member.invitationStatus,
+                      )
+                    : "招待情報なし"}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-bold text-slate-700">登録日時</dt>
+                <dd className="mt-1 text-slate-900">
+                  {formatClubDateTime(
+                    member.createdAt,
+                    access.club.timezone,
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-bold text-slate-700">更新日時</dt>
+                <dd className="mt-1 text-slate-900">
+                  {formatClubDateTime(
+                    member.updatedAt,
+                    access.club.timezone,
+                  )}
+                </dd>
+              </div>
+            </dl>
+          </>
+        ),
+      };
+    });
+
   const basePath =
     `/club/${encodeURIComponent(
       access.club.slug,
@@ -292,103 +394,25 @@ export default async function ClubMembersPage({
         />
       </section>
 
-      {members.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-slate-300 bg-white p-6 text-slate-700">
-          登録済みメンバーはいません。
-        </p>
-      ) : (
-        <ul className="grid gap-4">
-          {members.map((member) => {
-            const initialState:
-              ClubMemberUpdateActionState =
-                createInitialActionState(//新規登録画面はまっさらで編集画面はDBから取得した既存のデータ（value）が入る
-                  buildClubMemberUpdateInitialValues(//編集フォームでの入力欄の初期値（DB既存のデフォルト値）を出すための関数
-                    member,
-                  ),
-                );
-
-            const action =
-              updateClubMembershipAction.bind(//OWNERが同じクラブのMembershipのrole・statusを更新するアクション関数に引数の一部をあらかじめ入れておく
-                null,
-                access.club.slug,
-                member.id,
-              );
-
-              //最後のオーナー（オーナー数が一人）であることの判定
-            const isLastActiveOwner =
-              member.role === "OWNER" &&
-              member.status === "ACTIVE" &&
-              activeOwnerCount === 1;
-
-            return (
-              <li
-                key={member.id}
-                className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="min-w-0 space-y-2">
-                    <h2 className="wrap-break-word text-lg font-bold text-slate-900">
-                      {member.displayName}
-                    </h2>
-                    <p className="break-all text-sm text-slate-700">
-                      {member.displayEmail}
-                    </p>
-                  </div>
-                  <ClubMemberEditDialog
-                    member={member}
-                    initialState={initialState}
-                    action={action}
-                    isLastActiveOwner={isLastActiveOwner}
-                  />
-                </div>
-
-                <dl className="mt-4 grid gap-3 border-t border-slate-100 pt-4 text-sm sm:grid-cols-2">
-                  <div>
-                    <dt className="font-bold text-slate-700">権限</dt>
-                    <dd className="mt-1 text-slate-900">
-                      {getClubMemberRoleLabel(member.role)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="font-bold text-slate-700">在籍状態</dt>
-                    <dd className="mt-1 text-slate-900">
-                      {getClubMembershipStatusLabel(member.status)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="font-bold text-slate-700">招待処理</dt>
-                    <dd className="mt-1 text-slate-900">
-                      {member.invitationStatus
-                        ? getClubInvitationStatusLabel(
-                            member.invitationStatus,
-                          )
-                        : "招待情報なし"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="font-bold text-slate-700">登録日時</dt>
-                    <dd className="mt-1 text-slate-900">
-                      {formatClubDateTime(
-                        member.createdAt,
-                        access.club.timezone,
-                      )}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="font-bold text-slate-700">更新日時</dt>
-                    <dd className="mt-1 text-slate-900">
-                      {formatClubDateTime(
-                        member.updatedAt,
-                        access.club.timezone,
-                      )}
-                    </dd>
-                  </div>
-                </dl>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      {/* 【追加】メンバー一覧。新規招待の下に検索ボックスを置き、氏名・メール・権限・状態で絞り込む */}
+      <section
+        aria-labelledby="member-list-heading"
+        className="space-y-4"
+      >
+        <h2
+          id="member-list-heading"
+          className="text-xl font-bold text-slate-900"
+        >
+          登録済みメンバー
+        </h2>
+        {members.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-slate-300 bg-white p-6 text-slate-700">
+            登録済みメンバーはいません。
+          </p>
+        ) : (
+          <ClubMemberSearchList items={memberSearchItems} />
+        )}
+      </section>
 
       <section
         aria-labelledby="invitation-list-heading"
