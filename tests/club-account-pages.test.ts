@@ -268,7 +268,7 @@ describe("マイページ", () => {
     },
     );
     const output = await page();
-    expect(output).toContain("現在クラブに所属する子どもは登録されていません。");
+    expect(output).toContain("クラブに所属する子どもは登録されていません。");
     expect(output).toContain("未登録");
     expect(output).not.toContain("子どもA");
   },

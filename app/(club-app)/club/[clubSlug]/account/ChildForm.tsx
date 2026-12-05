@@ -151,7 +151,7 @@ export function ChildForm({ initialState, action, childId, withdrawal }: Props) 
       >
         {childId
           ? "氏名・学年の変更は、ほかの所属クラブにも反映されます。"
-          : "新しい子どもを登録し、現在クラブへ追加します。"}
+          : "新しい子どもを登録し、クラブへ追加します。"}
       </AccountConfirmDialog>
       {childId && withdrawal ? (
         <ChildMembershipOperations

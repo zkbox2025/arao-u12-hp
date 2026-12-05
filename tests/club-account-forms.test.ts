@@ -438,7 +438,7 @@ it("候補は開いた時だけ取得し、閉じて開き直せば古い候補�
   }
   submit(nodes(candidates, "form")[0], data);
   expect(add).not.toHaveBeenCalled();
-  click(button(render(), "現在クラブへ追加する"));
+  click(button(render(), "クラブへ追加する"));
   await flush();
   expect(add).toHaveBeenCalledWith(CHILD_ID, expect.any(Object), expect.any(FormData));
   click(button(render(), "閉じる"));

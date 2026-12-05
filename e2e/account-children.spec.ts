@@ -74,11 +74,11 @@ test("本人氏名と子どもの作成・編集・クラブ追加・退会をUI
         has: admin.locator(`input[name="childId"][value="${child.id}"]`) // フォーム・hidden値などの要素を選ぶメソッド
       });
       await candidate.getByRole("button", { // roleと表示名で要素を選ぶメソッド
-        name: "現在クラブへ追加する",
+        name: "クラブへ追加する",
         exact: true
       }).click(); // 正規のボタンを操作するメソッド
       await admin.getByRole("dialog").getByRole("button", { // roleと表示名で要素を選ぶメソッド
-        name: "現在クラブへ追加する",
+        name: "クラブへ追加する",
         exact: true
       }).click(); // 正規のボタンを操作するメソッド
       await expect(admin.getByRole("dialog")).toHaveCount(0); // DOM要素数を検証するメソッド / 期待値を生成する関数 / roleと表示名で要素を選ぶメソッド

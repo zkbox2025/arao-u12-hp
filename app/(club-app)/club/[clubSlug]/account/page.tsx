@@ -167,7 +167,7 @@ export default async function ClubAccountPage({
         <h2 className="text-lg font-bold text-slate-900">子ども</h2>
         {view.children.length === 0 ? (
           <p className="text-sm text-slate-600">
-            現在クラブに所属する子どもは登録されていません。
+            クラブに所属する子どもは登録されていません。
           </p>
         ) : (
           <ul className="space-y-3">

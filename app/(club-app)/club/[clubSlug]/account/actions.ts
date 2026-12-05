@@ -130,11 +130,11 @@ function mutationMessage(result: ClubAccountMutationResult): string {//クラブ
     case "RULE_VIOLATION":
       switch (result.reason) {
         case "ALREADY_ACTIVE":
-          return "すでに現在クラブへ追加されています。ページを開き直してください。";
+          return "すでにクラブへ追加されています。ページを開き直してください。";
         case "ALREADY_WITHDRAWN":
           return "すでにクラブから外されています。ページを開き直してください。";
         case "MEMBERSHIP_NOT_FOUND":
-          return "現在クラブの所属を確認できません。ページを開き直してください。";
+          return "クラブの所属を確認できません。ページを開き直してください。";
         case "STATUS_CHANGE_NOT_ALLOWED":
           return "現在の所属状態では変更できません。クラブ管理者へ確認してください。";
       }
