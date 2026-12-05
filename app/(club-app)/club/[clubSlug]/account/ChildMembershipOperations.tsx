@@ -76,7 +76,7 @@ function MembershipForm({
   const formRef = useScrollToFormError(form.state);//エラー判定をエラーメッセージに行い、エラーであればページトップにスクロールする関数
   const errorId = useId();//この画面内で絶対に重複しない、安全でユニークな『ID（識別子）』を自動的に1つ生成する
   const withdrawing = mode === "withdraw";
-  const label = withdrawing ? "現在クラブから外す" : "現在クラブへ追加する";
+  const label = withdrawing ? "クラブから外す" : "現在クラブへ追加する";
 
   useEffect(() => {
     onBusyChange?.(form.pending || form.isOpen);//送信中：pending と確認中：isOpenのどちらかの場合、onBusyChangeがtrueになり重い処理を実行中であることを知らせる
@@ -119,7 +119,7 @@ function MembershipForm({
         isOpen={form.isOpen}
         pending={form.pending}
         returnFocusRef={form.returnFocusRef}
-        title={withdrawing ? "現在クラブから外しますか？" : "現在クラブへ追加しますか？"}
+        title={withdrawing ? "クラブから外しますか？" : "現在クラブへ追加しますか？"}
         confirmLabel={label}
         onClose={form.close}
         onConfirm={() => form.confirm()}
@@ -185,19 +185,24 @@ function AddOperations({ loadAction, action }: AddProps) {//メンバーシッ�
 
   return (
     <section className="mt-5 space-y-3">
+      {/* 【追加】何のためのボタンかの説明 */}
+      <p className="text-sm text-slate-600">
+        「クラブから外す」を押した子どもは、下のボタンから元に戻せます。
+      </p>
       <button
         type="button"
         disabled={loading || busy}
         onClick={open}
+        className="rounded-lg border border-slate-300 px-4 py-2" /* 【追加】ほかのボタンと同じ見た目にする */
       >
-        {loading ? "候補を取得中…" : "登録済みの子どもを現在クラブへ追加"}
+        {loading ? "候補を取得中…" : "外した子どもを元に戻す"}
       </button>
       {isOpen ? (
         <div className="space-y-3 rounded-lg border border-slate-200 p-4">
-          <h3 className="font-bold">追加できる子ども</h3>
+          <h3 className="font-bold">元に戻せる子ども</h3>
           {result?.outcome === "FOUND" ? (
             result.children.length === 0 ? (
-              <p>追加できる子どもはいません。</p>
+              <p>元に戻せる子どもはいません。</p>
             ) : (
               <ul className="space-y-3">
                 {result.children.map((child) => (

@@ -404,7 +404,7 @@ it("Childの編集と解除は別formで、解除前に保持範囲を確認す�
   expect(withdraw).not.toHaveBeenCalled();
   const confirming = render();
   expect(text(confirming)).toContain("子ども本体と他クラブの所属は残ります。");
-  click(button(confirming, "現在クラブから外す"));
+  click(button(confirming, "クラブから外す"));
   await flush();
   expect(withdraw).toHaveBeenCalledOnce();
   expect(edit).not.toHaveBeenCalled();
@@ -424,7 +424,7 @@ it("候補は開いた時だけ取得し、閉じて開き直せば古い候補�
   }));
   const initial = render();
   expect(load).not.toHaveBeenCalled();
-  const open = button(initial, "登録済みの子どもを現在クラブへ追加");
+  const open = button(initial, "外した子どもを元に戻す");
   click(open);
   click(open);
   await flush();
@@ -446,11 +446,11 @@ it("候補は開いた時だけ取得し、閉じて開き直せば古い候補�
     outcome: "FOUND",
     children: []
   });
-  click(button(render(), "登録済みの子どもを現在クラブへ追加"));
+  click(button(render(), "外した子どもを元に戻す"));
   await flush();
   expect(load).toHaveBeenCalledTimes(2);
   expect(text(render())).not.toContain("既存Child");
-  expect(text(render())).toContain("追加できる子どもはいません。");
+  expect(text(render())).toContain("元に戻せる子どもはいません。");
 });
 
 it.each(["UNAVAILABLE", "FETCH_FAILED"])("候補の%sで固定エラーを表示する", async (outcome) => {
@@ -465,7 +465,7 @@ it.each(["UNAVAILABLE", "FETCH_FAILED"])("候補の%sで固定エラーを表示
       action: vi.fn()
     })
   );
-  click(button(render(), "登録済みの子どもを現在クラブへ追加"));
+  click(button(render(), "外した子どもを元に戻す"));
   await flush();
   const output = text(render());
   expect(output).toContain("候補を取得できませんでした。");

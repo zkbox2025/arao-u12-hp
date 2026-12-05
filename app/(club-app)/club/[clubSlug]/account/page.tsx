@@ -46,6 +46,7 @@ import {
   getClubMemberRoleLabel,// 引数に "OWNER" を渡すと、対応する "代表者" が返ってくる関数
 } from "@/domain/club/club-member-role";
 import {
+  getAttachableClubChildren,//【追加】現在クラブへ戻す・追加できる子どもの候補を取得する関数
   getClubAccount,//ユーザー向けのマイページ表示用のデータとユーザーのアクティブなクラブメンバーシップをDBから取得する関数
 } from "@/src/application/club/account/get-club-account";
 
@@ -109,6 +110,10 @@ export default async function ClubAccountPage({
   }
 
   const view = result.view;
+  // 【追加】戻せる子どもがいる人にだけ、ボタンを表示する。取得できない場合は表示しない。
+  const attachable = await getAttachableClubChildren(access);//候補を取得する関数
+  const hasAttachableChildren =
+    attachable.outcome === "FOUND" && attachable.children.length > 0;
   const query = await searchParams;
   const feedback = getAccountFeedbackMessage(query.toast);// アカウントに関するURL等の識別子から固定メッセージだけを返す関数
 
@@ -193,20 +198,20 @@ export default async function ClubAccountPage({
             ),)}
           </ul>
         )}
-        <p className="text-sm text-slate-600">
-          子どもの氏名・学年は、ほかの所属クラブでも共通です。
-        </p>
         <ChildForm
           key={newChildState.requestId}
           initialState={newChildState}
           action={createChildAction.bind(null, view.club.slug)}
         />
-        <ChildMembershipOperations
-          key={`candidates:${newChildState.requestId}`}
-          mode="add"
-          loadAction={getAttachableChildrenAction.bind(null, view.club.slug)}//loadAction：選択肢をDBからとってくる関数
-          action={addChildToClubAction.bind(null, view.club.slug)}
-        />
+        {/* 【修正】戻せる子どもがいる場合だけ表示する */}
+        {hasAttachableChildren ? (
+          <ChildMembershipOperations
+            key={`candidates:${newChildState.requestId}`}
+            mode="add"
+            loadAction={getAttachableChildrenAction.bind(null, view.club.slug)}//loadAction：選択肢をDBからとってくる関数
+            action={addChildToClubAction.bind(null, view.club.slug)}
+          />
+        ) : null}
       </section>
       {supportForm}
       <AccountNavigation

@@ -96,7 +96,7 @@ export function getAccountFeedbackMessage(
     case "child-added":
       return "子どもを現在クラブへ追加しました。";
     case "child-withdrawn":
-      return "子どもを現在クラブから外しました。";
+      return "子どもをクラブから外しました。";
     case "saved-reload":
       return "保存は完了しています。再送信せず、ページを開き直して確認してください。";
     default:
