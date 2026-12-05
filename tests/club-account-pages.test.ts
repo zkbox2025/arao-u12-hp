@@ -34,6 +34,7 @@ const mocks = vi.hoisted(() => ({
   access: vi.fn(),
   owner: vi.fn(),
   read: vi.fn(),
+  attachable: vi.fn(), // 【追加】戻せる子どもの候補取得の代替
   settings: vi.fn(),
   notFound: vi.fn(),
   logout: vi.fn(),
@@ -61,6 +62,7 @@ vi.mock("@/app/(club-app)/club/club-app-authorization", () => ({
 );
 vi.mock("@/src/application/club/account/get-club-account", () => ({
   getClubAccount: mocks.read,
+  getAttachableClubChildren: mocks.attachable, // 【追加】候補取得の代替
 }),
 );
 vi.mock("next/navigation", () => ({
@@ -196,6 +198,10 @@ beforeEach(() => {
   mocks.childForm.mockReturnValue(null);
   mocks.operations.mockReturnValue(null);
   mocks.access.mockResolvedValue(CONTEXT);
+  mocks.attachable.mockResolvedValue({ // 【追加】戻せる子どもがいる状態を既定にするメソッド
+    outcome: "FOUND",
+    children: [{ id: "child-c", name: "戻せる子", grade: null }],
+  });
   mocks.owner.mockResolvedValue(CONTEXT);
   mocks.read.mockResolvedValue({
     outcome: "FOUND",
@@ -494,4 +500,18 @@ it.each(["FOUND", "FETCH_FAILED"])("%sでも認可済みの報告フォームを
     expect(mocks.nameForm).not.toHaveBeenCalled();
     expect(mocks.childForm).not.toHaveBeenCalled();
   }
+});
+
+it.each([ // 【追加】候補の有無・失敗を繰り返し定義するメソッド
+  { outcome: "FOUND", children: [] },
+  { outcome: "FETCH_FAILED" },
+  { outcome: "UNAVAILABLE" },
+])("戻せる子どもがない・取得できない場合はボタンを出さない: %o", async (result) => { // 【追加】結果を受け取るコールバック
+  mocks.attachable.mockResolvedValue(result); // 【追加】候補結果を設定するメソッド
+  renderToStaticMarkup(await AccountPage({ // 【追加】静的描画関数 / マイページComponent
+    params: Promise.resolve({ clubSlug: VIEW.club.slug }), // 【追加】解決済みPromiseを作るメソッド
+    searchParams: Promise.resolve({}), // 【追加】解決済みPromiseを作るメソッド
+  }));
+  const modes = mocks.operations.mock.calls.map((call) => call[0].mode); // 【追加】呼び出しの用途を集めるメソッド
+  expect(modes).not.toContain("add"); // 【追加】期待値関数
 });

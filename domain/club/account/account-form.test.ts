@@ -126,7 +126,7 @@ describe("完了メッセージと型契約", () => {
     ["child-created", "子どもを追加しました。"],
     ["child-updated", "子どもの情報を保存しました。"],
     ["child-added", "子どもを現在クラブへ追加しました。"],
-    ["child-withdrawn", "子どもを現在クラブから外しました。"],
+    ["child-withdrawn", "子どもをクラブから外しました。"],
     ["saved-reload", "保存は完了しています。再送信せず、ページを開き直して確認してください。"],
   ])("%sは固定の文言だけを返す", (key, message) => {
     expect(getAccountFeedbackMessage(key)).toBe(message);

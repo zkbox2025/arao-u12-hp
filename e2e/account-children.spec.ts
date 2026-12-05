@@ -67,7 +67,7 @@ test("本人氏名と子どもの作成・編集・クラブ追加・退会をUI
       })).toBe(1); // 値の一致を検証するメソッド
       await admin.goto(`/club/${data.clubs.b.slug}/account`); // 実画面へナビゲーションするメソッド
       await admin.getByRole("button", { // roleと表示名で要素を選ぶメソッド
-        name: "登録済みの子どもを現在クラブへ追加",
+        name: "外した子どもを元に戻す",
         exact: true
       }).click(); // 正規のボタンを操作するメソッド
       const candidate = admin.locator("li").filter({ // 条件に一致する要素だけを選ぶメソッド / フォーム・hidden値などの要素を選ぶメソッド
@@ -97,11 +97,11 @@ test("本人氏名と子どもの作成・編集・クラブ追加・退会をUI
         has: admin.locator(`input[name="childId"][value="${child.id}"]`) // フォーム・hidden値などの要素を選ぶメソッド
       });
       await added.getByRole("button", { // roleと表示名で要素を選ぶメソッド
-        name: "現在クラブから外す",
+        name: "クラブから外す",
         exact: true
       }).click(); // 正規のボタンを操作するメソッド
       await admin.getByRole("dialog").getByRole("button", { // roleと表示名で要素を選ぶメソッド
-        name: "現在クラブから外す",
+        name: "クラブから外す",
         exact: true
       }).click(); // 正規のボタンを操作するメソッド
       await expect(admin.getByRole("dialog")).toHaveCount(0); // DOM要素数を検証するメソッド / 期待値を生成する関数 / roleと表示名で要素を選ぶメソッド
@@ -333,11 +333,11 @@ test("他保護者の正規編集Actionを本人Cookieで再送しても対象ch
          */
         async () => { // 所有する入力を受け取り操作・照合するコールバック
           await withdrawal.getByRole("button", { // roleと表示名で要素を選ぶメソッド
-            name: "現在クラブから外す",
+            name: "クラブから外す",
             exact: true
           }).click(); // 正規のボタンを操作するメソッド
           await member.getByRole("dialog").getByRole("button", { // roleと表示名で要素を選ぶメソッド
-            name: "現在クラブから外す",
+            name: "クラブから外す",
             exact: true
           }).click(); // 正規のボタンを操作するメソッド
         },
