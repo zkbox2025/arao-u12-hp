@@ -76,7 +76,7 @@ function MembershipForm({
   const formRef = useScrollToFormError(form.state);//エラー判定をエラーメッセージに行い、エラーであればページトップにスクロールする関数
   const errorId = useId();//この画面内で絶対に重複しない、安全でユニークな『ID（識別子）』を自動的に1つ生成する
   const withdrawing = mode === "withdraw";
-  const label = withdrawing ? "クラブから外す" : "現在クラブへ追加する";
+  const label = withdrawing ? "クラブから外す" : "クラブへ追加する";
 
   useEffect(() => {
     onBusyChange?.(form.pending || form.isOpen);//送信中：pending と確認中：isOpenのどちらかの場合、onBusyChangeがtrueになり重い処理を実行中であることを知らせる
@@ -119,14 +119,14 @@ function MembershipForm({
         isOpen={form.isOpen}
         pending={form.pending}
         returnFocusRef={form.returnFocusRef}
-        title={withdrawing ? "クラブから外しますか？" : "現在クラブへ追加しますか？"}
+        title={withdrawing ? "クラブから外しますか？" : "クラブへ追加しますか？"}
         confirmLabel={label}
         onClose={form.close}
         onConfirm={() => form.confirm()}
       >
         {withdrawing
           ? "子ども本体と他クラブの所属は残ります。入力中の編集は保存されません。"
-          : "既存の子どもを再利用して現在クラブへ追加します。"}
+          : "既存の子どもを再利用してクラブへ追加します。"}
       </AccountConfirmDialog>
     </>
   );
