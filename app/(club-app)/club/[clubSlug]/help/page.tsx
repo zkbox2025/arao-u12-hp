@@ -1,10 +1,17 @@
 // app/(club-app)/club/[clubSlug]/help/page.tsx
-// ヘルプ・使い方（ホーム画面への追加方法）。クラブアプリを利用できる全ての役割が閲覧できる
+// ヘルプ・使い方（ホーム画面への追加方法・通知の設定方法）。クラブアプリを利用できる全ての役割が閲覧できる
 
 import {
   requireClubAppAccess,//クラブアプリを使える会員かを確認する関数
 } from "@/app/(club-app)/club/club-app-authorization";
+import {
+  getAddToHomeScreenKeys,//【追加】利用者ごとの印(ハッシュ)を作る関数
+} from "@/src/application/club/account/get-add-to-home-screen-keys";
 import Link from "next/link";
+
+import {
+  PushNotificationSettings,//【追加】通知の設定方法と設定ボタンのComponent
+} from "@/app/(club-app)/club/[clubSlug]/help/PushNotificationSettings";
 
 /** 毎回、本人の所属を確認してから表示する。 */
 export const dynamic = "force-dynamic";
@@ -24,7 +31,10 @@ type Props = {
  */
 export default async function ClubHelpPage({ params }: Props) {
   const { clubSlug } = await params; // URLからclubSlugを読む
-  await requireClubAppAccess(clubSlug); // 本人の所属とアプリ利用可否を確認する関数
+  const context = await requireClubAppAccess(clubSlug); // 本人の所属とアプリ利用可否を確認する関数
+  const keys = await getAddToHomeScreenKeys(context.userId); // 【追加】利用者の印を作る関数
+  // 【追加】VAPID公開鍵(公開してよい値)。未設定なら通知は設定できない扱いにする。秘密鍵はここでは扱わない。
+  const vapidPublicKey = process.env.VAPID_PUBLIC_KEY?.trim() || null;
   const basePath =
     `/club/${encodeURIComponent(
       clubSlug,
@@ -44,6 +54,21 @@ export default async function ClubHelpPage({ params }: Props) {
             マイページへ戻る
           </Link>
         </div>
+        {/* 【追加】ページ内の各説明へのリンク */}
+        <nav aria-label="このページの内容" className="flex flex-wrap gap-2">
+          <a
+            href="#add-to-home-screen"
+            className="inline-flex rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-bold text-blue-800 hover:bg-blue-100"
+          >
+            ホーム画面に追加する方法
+          </a>
+          <a
+            href="#notification-settings"
+            className="inline-flex rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-bold text-blue-800 hover:bg-blue-100"
+          >
+            通知の設定方法
+          </a>
+        </nav>
       </header>
 
       <section
@@ -142,6 +167,24 @@ export default async function ClubHelpPage({ params }: Props) {
             画面のメニューに「Safariで開く」「Chromeで開く」「ブラウザで開く」などがあれば押し、開き直してから操作してください。
           </p>
         </div>
+      </section>
+
+      {/* 【追加】通知の設定方法 */}
+      <section
+        id="notification-settings"
+        aria-labelledby="notification-settings-heading"
+        className="scroll-mt-20 space-y-5 rounded-xl border border-slate-200 bg-white p-5"
+      >
+        <h2
+          id="notification-settings-heading"
+          className="text-xl font-bold text-slate-900"
+        >
+          通知の設定方法
+        </h2>
+        <PushNotificationSettings
+          vapidPublicKey={vapidPublicKey}
+          userKey={keys?.userKey ?? null}
+        />
       </section>
     </section>
   );

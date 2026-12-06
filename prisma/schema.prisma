@@ -233,6 +233,28 @@ model AppUser {
 
   children    Child[]
   memberships ClubMembership[]
+
+  //【追加】Web Push(スマホへの通知)の受信登録。端末ごとに1件
+  pushSubscriptions ClubPushSubscription[]
+}
+
+//【追加】Web Pushの受信登録(端末ごと)。endpoint・鍵は秘匿情報のためログ・画面へ出さない。
+//同じ端末で別の利用者がログインした場合は、endpointを基に持ち主(userId)を付け替える
+model ClubPushSubscription {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId String
+  user   AppUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // ブラウザーのプッシュサービスが発行した送信先URL(端末ごとに一意)
+  endpoint String @unique @db.Text
+  // 通知本文の暗号化に使う公開鍵と認証シークレット
+  p256dh String
+  auth   String
+
+  @@index([userId])
 }
 
 //子どものテーブル
