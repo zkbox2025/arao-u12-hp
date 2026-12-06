@@ -217,6 +217,7 @@ model Club {
   lineTargets            ClubLineTarget[]
   lineRegistrationTokens ClubLineRegistrationToken[]
   lineDeliveries         ClubLineDelivery[] //ライン通知の送信記録テーブル
+  pushDeliveries         ClubPushDelivery[] //【追加】Web Push(スマホへの通知)の送信記録
   emailSetting           ClubEmailSetting?
 
   supportReports SupportReport[]
@@ -255,6 +256,50 @@ model ClubPushSubscription {
   auth   String
 
   @@index([userId])
+
+  deliveries ClubPushDelivery[]
+}
+
+//【追加】Web Pushの送信待ち・結果(端末ごと)。LINE配信と同じ「DBへ記録→応答後に送信→Cronで再送」方式
+//イベント・お知らせの削除時は、送信待ちも一緒に消える。本文は保存しない(送信時に固定文面を作る)
+model ClubPushDelivery {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  clubId String
+  club   Club   @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  // 送信先の端末。登録が消えた(ログアウト・停止・失効)場合は一緒に消える
+  subscriptionId String
+  subscription   ClubPushSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  // 送信対象の利用者(送信直前の所属・権限の再確認に使う)
+  userId String
+
+  // 対象はイベントかお知らせのどちらか一方(CHECK制約はmigrationで定義)
+  eventId  String?
+  event    ClubEvent?  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  noticeId String?
+  notice   ClubNotice? @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+
+  kind PushDeliveryKind
+
+  // 1回の公開・更新操作の識別子。同じ操作・同じ端末への二重送信を防ぐ
+  operationId String
+
+  status        PushDeliveryStatus @default(PENDING)
+  attemptCount  Int                @default(0)
+  nextAttemptAt DateTime           @default(now())
+
+  claimToken     String?   @unique
+  leaseExpiresAt DateTime?
+
+  sentAt    DateTime?
+  errorCode String?
+
+  @@unique([operationId, subscriptionId])
+  @@index([status, nextAttemptAt])
 }
 
 //子どものテーブル
@@ -499,6 +544,7 @@ model ClubEvent {
   attachments   ClubEventAttachment[] //添付したPDFのテーブル
 
   lineDeliveries ClubLineDelivery[] //ライン通知の記録テーブル
+  pushDeliveries ClubPushDelivery[] //【追加】Web Push(スマホへの通知)の送信記録
 
   genre ClubEventGenre @default(PRACTICE)
 
@@ -580,6 +626,7 @@ model ClubNotice {
   attachments ClubNoticeAttachment[]
 
   lineDeliveries ClubLineDelivery[]
+  pushDeliveries ClubPushDelivery[] //【追加】Web Push(スマホへの通知)の送信記録
 
   firstPublishedAt DateTime? // 初めて公開した日時
   readRequiredAt   DateTime? // 未読・再確認表示の基準日時
@@ -1092,4 +1139,19 @@ enum StorageDeletionStatus {
   PROCESSING
   COMPLETED
   FAILED
+}
+
+enum PushDeliveryKind {
+  EVENT_CREATED
+  EVENT_UPDATED
+  NOTICE_CREATED
+  NOTICE_UPDATED
+}
+
+enum PushDeliveryStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+  SKIPPED
 }

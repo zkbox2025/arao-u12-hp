@@ -5,6 +5,13 @@
 "use server";
 
 import {
+  notifyClubContentPush,//【追加】保存成功後に、通知の送信待ちを作って送り始める関数
+} from "@/src/application/club/push/notify-club-content-push";
+import {
+  decidePushNotificationKind,//【追加】通知を送るか・そのきっかけを決める関数
+} from "@/domain/club/push/push-notification-policy";
+
+import {
   randomUUID,
 } from "node:crypto";
 
@@ -519,6 +526,23 @@ export async function createClubNoticeAction(
         },
       );
     }
+  }
+
+  // 【追加】新規に公開した場合だけ、対象者の端末へ通知する。失敗しても投稿は成功のまま。
+  const pushKind = decidePushNotificationKind({ // 通知のきっかけを決める関数
+    beforeStatus: null,
+    afterStatus: input.status,
+    changed: true,
+  });
+  if (pushKind) {
+    await notifyClubContentPush({ // 通知の送信待ちを作る関数
+      clubId: access.club.id,
+      contentType: "NOTICE",
+      contentId: noticeId,
+      kind: pushKind,
+      targetRoles,
+      actorUserId: access.userId,
+    });
   }
 
   revalidateClubNoticePaths(

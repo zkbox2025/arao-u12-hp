@@ -4,6 +4,14 @@
 "use server";
 
 import {
+  notifyClubContentPush,//【追加】保存成功後に、通知の送信待ちを作って送り始める関数
+} from "@/src/application/club/push/notify-club-content-push";
+import {
+  decidePushNotificationKind,//【追加】通知を送るか・そのきっかけを決める関数
+  hasPushRelevantChange,//【追加】内容・対象が実際に変わったかを判定する関数
+} from "@/domain/club/push/push-notification-policy";
+
+import {
   notFound,
   redirect,
 } from "next/navigation";
@@ -689,6 +697,57 @@ if (updateResult.deliveryIds.length > 0) {
     );
   }
 }
+
+  // 【追加】新規公開、または公開済みの内容・対象の変更があった場合だけ、対象者の端末へ通知する。
+  // 未読チェックの有無とは無関係。内容が変わらない保存・下書き保存では通知しない。
+  const pushKind = decidePushNotificationKind({ // 通知のきっかけを決める関数
+    beforeStatus: existing.status,
+    afterStatus: input.status,
+    changed: hasPushRelevantChange( // 内容・対象の変化を判定する関数
+      {
+        title: existing.title,
+        content: existing.content,
+        genre: existing.genre,
+        targetRoles: existing.targetRoles,
+        startAt: existing.startAt,
+        endAt: existing.endAt,
+        isAllDay: existing.isAllDay,
+        location: existing.location,
+        meetingAt: existing.meetingAt,
+        meetingLocation: existing.meetingLocation,
+        belongings: existing.belongings,
+        notes: existing.notes,
+        attachmentsChanged: false,
+      },
+      {
+        title: input.title,
+        content: input.content,
+        genre: input.genre,
+        targetRoles,
+        startAt: dateTimes.startAt,
+        endAt: dateTimes.endAt,
+        isAllDay: input.isAllDay,
+        location: input.location,
+        meetingAt: dateTimes.meetingAt,
+        meetingLocation: input.meetingLocation,
+        belongings: input.belongings,
+        notes: input.notes,
+        attachmentsChanged:
+          attachmentChanges.newFiles.length > 0 ||
+          attachmentChanges.deleteAttachments.length > 0,
+      },
+    ),
+  });
+  if (pushKind) {
+    await notifyClubContentPush({ // 通知の送信待ちを作る関数
+      clubId: access.club.id,
+      contentType: "EVENT",
+      contentId: eventId,
+      kind: pushKind,
+      targetRoles,
+      actorUserId: access.userId,
+    });
+  }
 
   revalidateClubEventPaths(
     access.club.slug,
