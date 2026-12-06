@@ -42,6 +42,9 @@ import {
   ClubFooter,
 } from "./_components/ClubFooter";
 import {
+  PushSubscriptionRestorer,//【追加】以前有効にした端末の受信登録を、静かに復元するComponent
+} from "./_components/PushSubscriptionRestorer";
+import {
   ClubHeader,
 } from "./_components/ClubHeader";
 
@@ -166,6 +169,10 @@ export default async function ClubAppLayout({
             loginKey={addToHomeScreenKeys.loginKey}
             helpHref={`/club/${encodeURIComponent(context.club.slug)}/help#add-to-home-screen`}
           />
+        ) : null}
+        {/* 【追加】再ログイン時の受信登録の復元(画面表示なし) */}
+        {addToHomeScreenKeys ? (
+          <PushSubscriptionRestorer userKey={addToHomeScreenKeys.userKey} />
         ) : null}
         {children}
       </main>
