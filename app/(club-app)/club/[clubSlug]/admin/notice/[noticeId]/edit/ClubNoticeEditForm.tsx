@@ -491,12 +491,17 @@ export function ClubNoticeEditForm({
 
           <span>
             <span className="block text-sm font-bold text-neutral-900">
-              この更新を会員へ未読として再表示する
+              対象者に未読として表示する
             </span>
 
             <span className="mt-1 block text-xs leading-5 text-neutral-600">
               公開中のお知らせを更新するときに使用します。
               初回公開と下書きからの再公開では、この選択に関係なく自動的に未読になります。
+            </span>
+
+            {/* 【追加】未読チェックと更新通知(スマホへの通知)は別であることの補足 */}
+            <span className="mt-1 block text-xs leading-5 text-neutral-600">
+              チェックの有無にかかわらず、更新通知は送信されます。
             </span>
           </span>
         </label>

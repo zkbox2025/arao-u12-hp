@@ -887,13 +887,18 @@ export function ClubEventForm({
 
     <span>
       <span className="block text-sm font-bold text-neutral-900">
-        公開時に対象会員へ未読として表示する
+        対象者に未読として表示する
       </span>
 
       <span className="mt-1 block text-xs leading-5 text-neutral-600">
         {isEdit
           ? "公開中イベントの再確認や、下書きから再公開するときに選択してください。"
           : "初回公開時に未読表示が必要な場合に選択してください。"}
+      </span>
+
+      {/* 【追加】未読チェックと更新通知(スマホへの通知)は別であることの補足 */}
+      <span className="mt-1 block text-xs leading-5 text-neutral-600">
+        チェックの有無にかかわらず、更新通知は送信されます。
       </span>
     </span>
   </label>
