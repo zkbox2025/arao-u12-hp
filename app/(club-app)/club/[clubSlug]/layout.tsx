@@ -171,7 +171,7 @@ export default async function ClubAppLayout({
             userKey={addToHomeScreenKeys.userKey}
             loginKey={addToHomeScreenKeys.loginKey}
             addToHomeScreenHelpHref={`/club/${encodeURIComponent(context.club.slug)}/help#add-to-home-screen`}
-            pushHelpHref={`/club/${encodeURIComponent(context.club.slug)}/help#notification-settings`}
+            pushHelpHref={`/club/${encodeURIComponent(context.club.slug)}/help`} // 【修正】ページの一番上から表示する(アンカーなし)
           />
         ) : null}
         {/* 【追加】再ログイン時の受信登録の復元(画面表示なし) */}
