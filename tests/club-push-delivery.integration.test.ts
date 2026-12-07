@@ -304,7 +304,7 @@ describeDatabase("ClubPushDelivery", () => {
       expect(after.claimToken).toBeNull();
       expect(mocks.sendWebPush).toHaveBeenCalledTimes(1);
       const payload = mocks.sendWebPush.mock.calls[0][1];
-      expect(payload.body).toBe("新しいお知らせが公開されました");
+      expect(payload.title).toBe("新しいお知らせが公開されました");
       expect(payload.url).toBe(`/club/push-a-${clubA}/notice/${noticeA}`);
       expect(JSON.stringify(payload)).not.toContain("秘密の題名A");
     });
@@ -490,7 +490,7 @@ describeDatabase("ClubPushDelivery", () => {
       expect(mocks.afterCallbacks).toHaveLength(1);
       await mocks.afterCallbacks[0]();
       expect(await prisma.clubPushDelivery.count({ where: { noticeId: noticeA, status: "SENT" } })).toBe(2);
-      expect(mocks.sendWebPush.mock.calls[0][1].body).toBe("お知らせが更新されました");
+      expect(mocks.sendWebPush.mock.calls[0][1].title).toBe("お知らせが更新されました");
 
       // 存在しないクラブIDなど、通知側の失敗でも例外を投げない。
       await expect(

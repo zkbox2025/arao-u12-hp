@@ -64,7 +64,7 @@ self.addEventListener("push", (event) => {
     payload = {};
   }
   const title = typeof payload.title === "string" && payload.title ? payload.title : "クラブからのお知らせ";
-  const body = typeof payload.body === "string" && payload.body ? payload.body : "新しい更新があります。";
+  const body = typeof payload.body === "string" ? payload.body : "";
   const options = {
     body: body,
     icon: "/club-app/icon-192.png",
