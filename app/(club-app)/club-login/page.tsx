@@ -32,6 +32,9 @@ import {
 } from "@/src/infrastructure/security/club-invitation-context";
 
 import {
+  ClearAppBadgeOnMount,//【追加】ログアウト後に、前の利用者の未読バッジを消すComponent
+} from "./ClearAppBadgeOnMount";
+import {
   LoginForm,//ログインフォーム関数
 } from "./LoginForm";
 import type {
@@ -143,6 +146,8 @@ export default async function ClubLoginPage({
 
   return (
     <main className="mx-auto w-full max-w-md px-4 py-12">
+      {/* 【追加】未ログインでこの画面を開いたとき、前の利用者の未読バッジを消す */}
+      {!user ? <ClearAppBadgeOnMount /> : null}
       <div className="space-y-8">
         {invitationMessage && (
           <div role="status" className="space-y-2 text-sm text-gray-700">

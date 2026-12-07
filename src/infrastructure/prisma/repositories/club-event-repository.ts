@@ -40,6 +40,10 @@ import {
 } from "@/src/application/club/integrity/assert-club-scoped-references";
 
 import {
+  isEventUnread,//【追加】既読時刻と未読開始時刻からイベントが未読か判定する関数
+} from "@/domain/club/event/event-policy";
+
+import {
   enqueueStorageDeletionJobs,//削除したいファイルのリストを受け取り、それをデータベースに『削除予約（PENDING）』として登録する関数
 } from "@/src/infrastructure/prisma/repositories/storage-deletion-job-repository";
 
@@ -965,6 +969,55 @@ export async function markClubEventRead(
       readAt: input.readAt,
     },
   });
+}
+
+/**
+ * 【追加】会員が閲覧できる、まだ終了していないイベントの未読件数を取得する(アプリのバッジ用)。
+ * 終了済み(終了日時、未設定なら開始日時を過ぎた)イベントは数えない。
+ * @param input.clubId 認可済みのクラブID
+ * @param input.membershipId 本人の所属ID
+ * @param input.role 本人の役割(公開対象の判定に使う)
+ * @param input.now 現在日時
+ * @returns 未読の件数
+ */
+export async function countUnreadClubEventsForMember(
+  input: {
+    clubId: string;
+    membershipId: string;
+    role: ClubMemberRole;
+    now: Date;
+  },
+): Promise<number> {
+  const events = await prisma.clubEvent.findMany({ // 条件に合うイベントを取得するPrismaメソッド
+    where: {
+      clubId: input.clubId,
+      status: "PUBLISHED",
+      targetRoles: { has: input.role },
+      readRequiredAt: { not: null },
+      OR: [
+        { endAt: { gte: input.now } }, // 終了日時がまだ先
+        { endAt: null, startAt: { gte: input.now } }, // 終了未設定で、開始がまだ先
+      ],
+    },
+    select: {
+      readRequiredAt: true,
+      reads: {
+        where: {
+          clubId: input.clubId,
+          membershipId: input.membershipId,
+        },
+        select: { readAt: true },
+        take: 1,
+      },
+    },
+  });
+
+  return events.filter((event) => // 配列を絞り込むメソッド
+    isEventUnread({ // 未読かの判定関数
+      readRequiredAt: event.readRequiredAt,
+      readAt: event.reads[0]?.readAt ?? null,
+    }),
+  ).length;
 }
 
 //イベント個人メモの引数

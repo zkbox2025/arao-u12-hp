@@ -3,8 +3,8 @@
 
 /**
  * Service Workerのソース。
- * - 通知の表示と、通知を押したときの画面移動だけを行う。
- * - fetchは扱わず、キャッシュを作らない(ログイン後の画面・個人情報を保存しない)。
+ * - 通知の表示と、通知を押したときの画面移動、アイコンの未読バッジの更新だけを行う。
+ * - 画面の読み込み(fetchイベント)は扱わず、キャッシュを作らない。バッジの数の取得だけ、保存しない通信で行う(ログイン後の画面・個人情報を保存しない)。
  * - 移動先は、同じサイトの「/club/」配下のパスだけを許可する(外部URL・任意URLは開かない)。
  */
 export const CLUB_SERVICE_WORKER_SOURCE = `
@@ -36,6 +36,26 @@ function resolveSafePath(value) {
   }
 }
 
+// 未読の数をサーバーから取得し、アイコンのバッジを更新する。失敗・未ログインのときは変えない。
+function updateBadge() {
+  const nav = self.navigator;
+  if (!nav || typeof nav.setAppBadge !== "function") {
+    return Promise.resolve();
+  }
+  return fetch("/club/unread-badge", { cache: "no-store", credentials: "same-origin" })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((body) => {
+      if (!body || typeof body.count !== "number") {
+        return undefined;
+      }
+      if (body.count > 0) {
+        return nav.setAppBadge(body.count);
+      }
+      return typeof nav.clearAppBadge === "function" ? nav.clearAppBadge() : undefined;
+    })
+    .catch(() => undefined);
+}
+
 self.addEventListener("push", (event) => {
   let payload = {};
   try {
@@ -53,7 +73,13 @@ self.addEventListener("push", (event) => {
   if (typeof payload.tag === "string" && payload.tag) {
     options.tag = payload.tag;
   }
-  event.waitUntil(self.registration.showNotification(title, options));
+  // 通知の表示を最優先にし、バッジの更新に失敗しても通知は必ず出す(サイレントPushにしない)
+  event.waitUntil(
+    Promise.all([
+      self.registration.showNotification(title, options),
+      updateBadge(),
+    ]),
+  );
 });
 
 self.addEventListener("notificationclick", (event) => {
