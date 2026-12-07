@@ -173,7 +173,8 @@ export default async function ClubHelpPage({ params }: Props) {
       <section
         id="notification-settings"
         aria-labelledby="notification-settings-heading"
-        className="scroll-mt-20 space-y-5 rounded-xl border border-slate-200 bg-white p-5"
+        // 【修正】最後の項目でも、見出しがヘッダー直下に来るよう、画面の高さ分の最小高さを持たせる
+        className="min-h-[calc(100dvh-5rem)] scroll-mt-20 space-y-5 rounded-xl border border-slate-200 bg-white p-5"
       >
         <h2
           id="notification-settings-heading"
