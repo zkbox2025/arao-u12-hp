@@ -65,21 +65,20 @@ describe("buildPushPayload", () => {
     const payload = buildPushPayload({
       contentType: "NOTICE",
       kind: "CREATED",
-      clubName: "ARAO U-12",
       clubSlug: "arao",
       contentId: "n1",
     });
-    expect(payload.body).toBe("新しいお知らせが公開されました");
+    expect(payload.title).toBe("新しいお知らせが公開されました");
+    expect(payload.body).toBe("");
     expect(payload.url).toBe("/club/arao/notice/n1");
-    expect(payload.title).toBe("ARAO U-12");
   });
 
   it("イベントの新規・更新の文面と移動先", () => {
-    const created = buildPushPayload({ contentType: "EVENT", kind: "CREATED", clubName: "c", clubSlug: "a b", contentId: "e1" });
-    const updated = buildPushPayload({ contentType: "EVENT", kind: "UPDATED", clubName: "c", clubSlug: "a", contentId: "e1" });
-    expect(created.body).toBe("新しいイベントが公開されました");
+    const created = buildPushPayload({ contentType: "EVENT", kind: "CREATED", clubSlug: "a b", contentId: "e1" });
+    const updated = buildPushPayload({ contentType: "EVENT", kind: "UPDATED", clubSlug: "a", contentId: "e1" });
+    expect(created.title).toBe("新しいイベントが公開されました");
     expect(created.url).toBe("/club/a%20b/events/e1");
-    expect(updated.body).toBe("イベントが更新されました");
+    expect(updated.title).toBe("イベントが更新されました");
     expect(updated.tag).toBe("event:e1");
   });
 });

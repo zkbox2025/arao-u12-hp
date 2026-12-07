@@ -104,7 +104,7 @@ async function processPushDelivery(id: string, claimToken: string): Promise<void
       noticeId: true,
       attemptCount: true,
       subscription: { select: { id: true, userId: true, endpoint: true, p256dh: true, auth: true } },
-      club: { select: { name: true, slug: true, planType: true } },
+      club: { select: { slug: true, planType: true } },
       event: { select: { clubId: true, status: true, targetRoles: true } },
       notice: { select: { clubId: true, status: true, targetRoles: true } },
     },
@@ -149,7 +149,6 @@ async function processPushDelivery(id: string, claimToken: string): Promise<void
     buildPushPayload({ // 通知の内容を作る関数
       contentType,
       kind,
-      clubName: delivery.club.name,
       clubSlug: delivery.club.slug,
       contentId,
     }),

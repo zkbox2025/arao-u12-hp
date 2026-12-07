@@ -381,10 +381,8 @@ export function ClubNoticeEditForm({
               type="radio"
               name="status"
               value="DRAFT"
-              checked={
-                selectedStatus ===
-                "DRAFT"
-              }
+              key={`status-DRAFT-${state.values.status}`} // 【修正】送信後のフォームのリセットで、直前に選んだ値が失われないようにする
+              defaultChecked={state.values.status !== "PUBLISHED"}
               disabled={isPending}
               aria-describedby={
                 state.fieldErrors.status
@@ -410,10 +408,8 @@ export function ClubNoticeEditForm({
               type="radio"
               name="status"
               value="PUBLISHED"
-              checked={
-                selectedStatus ===
-                "PUBLISHED"
-              }
+              key={`status-PUBLISHED-${state.values.status}`} // 【修正】送信後のフォームのリセットで、直前に選んだ値が失われないようにする
+              defaultChecked={state.values.status === "PUBLISHED"}
               disabled={isPending}
               aria-describedby={
                 state.fieldErrors.status

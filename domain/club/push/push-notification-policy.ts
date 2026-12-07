@@ -88,8 +88,8 @@ export function decidePushNotificationKind(input: {
 
 /** 通知の内容(画面に表示する文字と移動先)。 */
 export type PushPayload = {
-  title: string; // 通知の見出し(クラブ名)
-  body: string; // 通知の本文(固定文面。投稿の題名・本文は載せない)
+  title: string; // 通知の見出し(固定文面。アプリ名はスマホが「from ○○」と付けるため、含めない)
+  body: string; // 通知の本文(空。投稿の題名・本文は載せない)
   url: string; // 移動先(クラブアプリ内の詳細画面のパス)
   tag: string; // 同じ投稿の通知をまとめる印
 };
@@ -98,7 +98,6 @@ export type PushPayload = {
  * 通知の内容を作る。ロック画面に出るため、固定の短い文面にし、個人情報や投稿の本文は含めない。
  * @param input.contentType 対象の種類
  * @param input.kind 通知のきっかけ
- * @param input.clubName クラブ名
  * @param input.clubSlug クラブのslug
  * @param input.contentId イベントまたはお知らせのID
  * @returns 通知の内容
@@ -106,7 +105,6 @@ export type PushPayload = {
 export function buildPushPayload(input: {
   contentType: PushContentType;
   kind: PushNotificationKind;
-  clubName: string;
   clubSlug: string;
   contentId: string;
 }): PushPayload {
@@ -118,8 +116,8 @@ export function buildPushPayload(input: {
       : `${label}が更新されました`;
   const section = isEvent ? "events" : "notice"; // 画面のパスの区分
   return {
-    title: input.clubName,
-    body,
+    title: body, // 【修正】クラブ名は入れない(スマホが付ける「from アプリ名」と重複するため)
+    body: "",
     url: `/club/${encodeURIComponent(input.clubSlug)}/${section}/${encodeURIComponent(input.contentId)}`,
     tag: `${input.contentType.toLowerCase()}:${input.contentId}`,
   };
