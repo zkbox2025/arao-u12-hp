@@ -36,8 +36,11 @@ import {
 } from "@/src/application/club/account/get-add-to-home-screen-keys";
 
 import {
-  AddToHomeScreenNotice,//ホーム画面への追加を案内する帯のComponent
-} from "./_components/AddToHomeScreenNotice";
+  ClubAppBadgeSync,//【追加】アイコンの未読バッジを最新にするComponent
+} from "./_components/ClubAppBadgeSync";
+import {
+  ClubAppNoticeBanners,//【修正】ホーム画面への追加・通知の受け取りの案内の帯を、1つだけ選んで表示するComponent
+} from "./_components/ClubAppNoticeBanners";
 import {
   ClubFooter,
 } from "./_components/ClubFooter";
@@ -164,16 +167,19 @@ export default async function ClubAppLayout({
         }}
       >
         {addToHomeScreenKeys ? (
-          <AddToHomeScreenNotice
+          <ClubAppNoticeBanners
             userKey={addToHomeScreenKeys.userKey}
             loginKey={addToHomeScreenKeys.loginKey}
-            helpHref={`/club/${encodeURIComponent(context.club.slug)}/help#add-to-home-screen`}
+            addToHomeScreenHelpHref={`/club/${encodeURIComponent(context.club.slug)}/help#add-to-home-screen`}
+            pushHelpHref={`/club/${encodeURIComponent(context.club.slug)}/help#notification-settings`}
           />
         ) : null}
         {/* 【追加】再ログイン時の受信登録の復元(画面表示なし) */}
         {addToHomeScreenKeys ? (
           <PushSubscriptionRestorer userKey={addToHomeScreenKeys.userKey} />
         ) : null}
+        {/* 【追加】アイコンの未読バッジの同期(画面表示なし) */}
+        <ClubAppBadgeSync />
         {children}
       </main>
 
