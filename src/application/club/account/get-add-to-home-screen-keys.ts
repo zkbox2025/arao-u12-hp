@@ -4,6 +4,7 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
+import { cache } from "react"; // 【追加】同じリクエスト内で結果を使い回す関数
 
 import {
   getVerifiedClubInvitationSession,//検証済みのログインセッション（利用者ID・セッションID）を返す関数
@@ -38,7 +39,7 @@ function hashKey(purpose: string, value: string): string {
  * @param expectedUserId 認可済みの利用者ID（Supabase Authのuser.id）
  * @returns 印、またはnull
  */
-export async function getAddToHomeScreenKeys(
+export const getAddToHomeScreenKeys = cache(async function getAddToHomeScreenKeys(
   expectedUserId: string,
 ): Promise<AddToHomeScreenKeys | null> {
   const session = await getVerifiedClubInvitationSession(); // 検証済みセッションを返す関数
@@ -49,4 +50,4 @@ export async function getAddToHomeScreenKeys(
     userKey: hashKey("a2hs-user", session.user.id), // ハッシュ関数
     loginKey: hashKey("a2hs-login", session.sessionId), // ハッシュ関数
   };
-}
+});

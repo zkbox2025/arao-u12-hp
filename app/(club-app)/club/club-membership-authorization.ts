@@ -4,6 +4,9 @@
 import "server-only";
 
 import {
+  cache, // 【追加】同じリクエスト内で、同じ引数の結果を使い回す関数
+} from "react";
+import {
   notFound,
   redirect,
 } from "next/navigation";
@@ -42,13 +45,15 @@ export type ClubAccessContext = {
 };
 
 /**
+ * 【修正】同じリクエスト内(layoutとpage)では、認証の問い合わせとDB検索を1回だけにする。
+ * 結果の使い回しは1回の表示の中だけで、別のリクエストには引き継がない。
  * ログイン情報からACTIVEなクラブMembershipとクラブ情報を取得する。
  *
  * 未ログインの場合はグローバルログイン画面へ移動する。
  * ログイン済みでも対象クラブのACTIVE Membershipがない場合は
  * notFoundにする。
  */
-export async function requireActiveClubMembership(
+export const requireActiveClubMembership = cache(async function requireActiveClubMembership(
   clubSlug: string,
 ): Promise<ClubAccessContext> {
   const normalizedClubSlug =
@@ -132,7 +137,7 @@ export async function requireActiveClubMembership(
       role: membership.role,
     },
   };
-}
+});
 
 /**
  * OWNER・COACH・OFFICERのいずれかであることを確認する。
