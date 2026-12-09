@@ -21,8 +21,8 @@ import {
 } from "@/src/infrastructure/prisma/repositories/club-join-repository";
 
 import {
-  logoutAction, // 【追加】現在のブラウザーセッションだけをログアウトするAction
-} from "../actions";
+  AccountLogoutButton, // 【修正】確認ダイアログ付きのログアウトボタン
+} from "../[clubSlug]/account/AccountLogoutButton";
 
 /**
  * 認証Cookieを使用するページなので、
@@ -35,14 +35,9 @@ export const dynamic = "force-dynamic";//絶対にキャッシュ（事前に保
  */
 function LogoutForm() { // 現在のブラウザーセッションのログアウトフォームを表示するComponent
   return (
-    <form action={logoutAction /* 現在のブラウザーセッションだけをログアウトするAction */}>
-      <button
-        type="submit"
-        className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-      >
-        ログアウト
-      </button>
-    </form>
+    <AccountLogoutButton /* 【修正】押し間違いを防ぐ、確認ダイアログ付きのログアウトボタン */
+      className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+    />
   );
 }
 
