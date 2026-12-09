@@ -6,8 +6,8 @@
 import Link from "next/link";
 
 import {
-  logoutAction, // 【追加】現在のブラウザーセッションだけをログアウトするAction
-} from "@/app/(club-app)/club/actions";
+  AccountLogoutButton, // 【修正】確認ダイアログ付きのログアウトボタン
+} from "@/app/(club-app)/club/[clubSlug]/account/AccountLogoutButton";
 
 import {
   usePathname, 
@@ -91,14 +91,9 @@ export function ClubHeader({ // 【追加】クラブ名とslugに対応する�
             </Link>
           ) : null}
 
-          <form action={logoutAction /* 【追加】現在のブラウザーセッションだけをログアウトするAction */}>
-            <button
-              type="submit"
-              className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              ログアウト
-            </button>
-          </form>
+          <AccountLogoutButton /* 【修正】押し間違いを防ぐ、確認ダイアログ付きのログアウトボタン */
+            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          />
         </nav>
       </div>
     </header>

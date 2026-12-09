@@ -5,8 +5,8 @@
 import Link from "next/link"; // 画面を移動するリンクのコンポーネント
 
 import {
-  logoutAction, // 現在のブラウザーセッションだけをログアウトするAction
-} from "@/app/(club-app)/club/actions";
+  AccountLogoutButton, // 【修正】確認ダイアログ付きのログアウトボタン
+} from "@/app/(club-app)/club/[clubSlug]/account/AccountLogoutButton";
 import {
   formatClubDateTime, // 日時を日本時間の文字列にする関数
 } from "@/domain/shared/date-time/club-date-time";
@@ -101,15 +101,10 @@ export default async function ClubJoinStatusPage() {
           </p>
         ) : null}
 
-        <form action={logoutAction /* 現在のブラウザーセッションだけをログアウトするAction */}>
-          <button
-            type="submit"
-            className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium
-              text-slate-700 hover:bg-slate-50"
-          >
-            ログアウト
-          </button>
-        </form>
+        <AccountLogoutButton /* 【修正】押し間違いを防ぐ、確認ダイアログ付きのログアウトボタン */
+          className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium
+            text-slate-700 hover:bg-slate-50"
+        />
       </section>
     </main>
   );
