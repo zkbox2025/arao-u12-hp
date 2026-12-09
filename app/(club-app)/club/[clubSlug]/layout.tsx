@@ -117,10 +117,18 @@ export default async function ClubAppLayout({
    * このユーザーがACTIVEで所属している
    * 全Membershipを取得する。
    */
-  const activeMemberships =
-    await findActiveClubMemberships(//ユーザーのアクティブなクラブメンバーシップを取得する関数
+  // 【修正】所属の取得と、案内の印の作成は互いに独立なので、同時に行う。
+  const [
+    activeMemberships,
+    addToHomeScreenKeys,
+  ] = await Promise.all([
+    findActiveClubMemberships(//ユーザーのアクティブなクラブメンバーシップを取得する関数
       context.userId,
-    );
+    ),
+    getAddToHomeScreenKeys(//ハッシュ化した印を作る関数
+      context.userId,
+    ),
+  ]);
 
   /*
    * ACTIVE Membershipのうち、
@@ -138,12 +146,6 @@ export default async function ClubAppLayout({
   const canSwitchClub =
     appEnabledMemberships.length >
     1;
-
-  // 【追加】案内の利用者・ログインの印。取得できない場合は案内を出さない。
-  const addToHomeScreenKeys =
-    await getAddToHomeScreenKeys(//ハッシュ化した印を作る関数
-      context.userId,
-    );
 
   return (
     <div className="min-h-screen bg-slate-50">

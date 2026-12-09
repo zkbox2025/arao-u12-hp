@@ -95,8 +95,11 @@ async function verifyAccessToken(
   accessToken: string,
 ): Promise<VerifiedClubInvitationSession | null> {//検証済みのログイン状態情報の型
   //以下アクセストークンをauthに投げかけて、ユーザー情報とクレーム情報を取得する
-  const userResult = await client.auth.getUser(accessToken);
-  const claimsResult = await client.auth.getClaims(accessToken);
+  // 【修正】2つの問い合わせは互いに独立なので、同時に行う。
+  const [userResult, claimsResult] = await Promise.all([
+    client.auth.getUser(accessToken),
+    client.auth.getClaims(accessToken),
+  ]);
 
   const user = userResult.data.user;//ユーザー情報から生のユーザー情報を取得する
   const claims = claimsResult.data?.claims;//クレーム情報から生のクレーム情報を取得する
