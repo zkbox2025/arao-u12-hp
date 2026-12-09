@@ -318,7 +318,7 @@ it("氏名は確認前に送信せず、確認後に保持したFormDataを一�
   data.set("name", "確認後の別入力");
   const confirming = render();
   expect(text(nodes(confirming, "dialog")[0].children as ReactNode))
-    .toContain("ほかの所属クラブにも反映");
+    .toContain("「保存する」を押すと氏名が変更されます。");
   const confirm = button(confirming, "保存する");
   click(confirm);
   click(confirm);
@@ -377,7 +377,7 @@ it("複数Childは一意のfield ID・requestIdを持ち、null学年の保存�
     .toBe(OTHER_REQUEST_ID);
   const names = nodes(first, "input").map((input) => input.name);
   expect(names).toEqual(["requestId", "childId", "name"]);
-  expect(text(first)).toContain("ほかの所属クラブにも反映");
+  expect(text(first)).not.toContain("ほかの所属クラブにも反映"); // 【修正】フォーム内の補足文は表示しない
   expect(text(first)).not.toContain('type="email"');
 });
 

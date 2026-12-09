@@ -127,11 +127,6 @@ export function ChildForm({ initialState, action, childId, withdrawal }: Props) 
             id={gradeErrorId}
             errors={form.state.fieldErrors.grade}
           />
-          {childId ? (
-            <p className="text-sm text-slate-600">
-              氏名・学年の変更は、ほかの所属クラブにも反映されます。
-            </p>
-          ) : null}
           <button
             type="submit"
             className="rounded-lg bg-blue-700 px-4 py-2 text-white"
@@ -150,7 +145,7 @@ export function ChildForm({ initialState, action, childId, withdrawal }: Props) 
         onConfirm={() => form.confirm(guard.markSubmitting)}
       >
         {childId
-          ? "氏名・学年の変更は、ほかの所属クラブにも反映されます。"
+          ? "「保存する」を押すと子どもの氏名・学年が保存されます。"
           : "新しい子どもを登録し、クラブへ追加します。"}
       </AccountConfirmDialog>
       {childId && withdrawal ? (

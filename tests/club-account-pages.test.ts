@@ -238,7 +238,7 @@ describe("マイページ", () => {
     expect(output).toContain("auth@example.test");
     expect(output).toContain("登録メールアドレス");
     expect(output).toContain("database@example.test");
-    expect(output).toContain("表示専用");
+    expect(output).not.toContain("表示専用"); // 【修正】補足文は表示しない(メールは入力欄を持たない)
     // 【変更：F07粒度9】emailは引き続き表示専用。フォームの内部は専用試験で確認する。
     expect(output).not.toContain('type="email"');
     expect(output).not.toContain("編集する");
