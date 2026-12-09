@@ -51,8 +51,11 @@ export const publicNavigationItems = [
 
 
 
-//作成したらURLを変更する("https://www.instagram.com/本物のアカウント名/";)
-export const INSTAGRAM_URL = "";
+/**
+ * 【修正】HPの公式InstagramのURL。フッターとドロワーのリンクが使う。
+ * マルチテナント化のときは、Club.instagramUrl から取得する形へ移す。
+ */
+export const INSTAGRAM_URL = "https://www.instagram.com/arao_u12/";
 
 
 
