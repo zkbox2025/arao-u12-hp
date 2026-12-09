@@ -507,7 +507,7 @@ it("確認ダイアログはpending中のEscとキャンセルを抑止する", 
 });
 
 it("ログアウトは確認後だけ既存Actionを1回実行する", async () => {
-  const render = () => view(() => AccountLogoutButton());
+  const render = () => view(() => AccountLogoutButton({}));
   click(button(render(), "ログアウト"));
   expect(mocks.logout).not.toHaveBeenCalled();
   const confirm = button(render(), "ログアウトする");

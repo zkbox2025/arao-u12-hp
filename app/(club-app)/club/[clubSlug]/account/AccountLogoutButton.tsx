@@ -1,5 +1,5 @@
 // app/(club-app)/club/[clubSlug]/account/AccountLogoutButton.tsx
-// マイページにあるログアウトボタン（モーダル付き）
+// マイページ・ヘッダーにあるログアウトボタン（モーダル付き）
 
 "use client";
 
@@ -17,8 +17,20 @@ import {
   AccountConfirmDialog,//アカウントページで使う確認ダイアログ（モーダル）の画面コンポーネント
 } from "./AccountConfirmDialog";
 
-// マイページにあるログアウトボタン（モーダル付き）
-export function AccountLogoutButton() {
+/**
+ * 【追加】ログアウトボタンの入力。
+ */
+type AccountLogoutButtonProps = {
+  className?: string; // 【追加】ボタンの見た目(省略時はマイページ用)
+};
+
+/**
+ * 【修正】ログアウトボタン(確認ダイアログ付き)。マイページとヘッダーで共通に使う。
+ * @param props.className ボタンの見た目。省略するとマイページ用の見た目になる。
+ */
+export function AccountLogoutButton({
+  className = "rounded-lg border border-slate-300 px-4 py-3 font-medium text-slate-700",
+}: AccountLogoutButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [pending, startLogout] = useTransition();
   const sending = useRef(false);
@@ -52,7 +64,7 @@ export function AccountLogoutButton() {
         type="button"
         disabled={pending}
         onClick={() => setIsOpen(true)}
-        className="rounded-lg border border-slate-300 px-4 py-3 font-medium text-slate-700"
+        className={className}
       >
         ログアウト
       </button>
