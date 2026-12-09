@@ -81,7 +81,6 @@ export function AccountNameForm({ initialState, action }: Props) {
             id={errorId}
             errors={form.state.fieldErrors.name}
           />
-          <p className="text-sm text-slate-600">氏名の変更は、ほかの所属クラブにも反映されます。</p>
           <button
             type="submit"
             className="rounded-lg bg-blue-700 px-4 py-2 text-white"
@@ -99,7 +98,7 @@ export function AccountNameForm({ initialState, action }: Props) {
         onClose={form.close}
         onConfirm={() => form.confirm(guard.markSubmitting)}
       >
-        氏名の変更は、ほかの所属クラブにも反映されます。
+        「保存する」を押すと氏名が変更されます。
       </AccountConfirmDialog>
     </>
   );

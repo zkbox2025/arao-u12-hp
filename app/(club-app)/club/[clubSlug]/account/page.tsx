@@ -156,7 +156,6 @@ export default async function ClubAccountPage({
             <dd className="mt-1">{getClubMemberRoleLabel(view.role)}</dd>
           </div>
         </dl>
-        <p className="text-sm text-slate-600">メールアドレスは表示専用です。</p>
         <AccountNameForm
           key={view.club.slug}
           initialState={createInitialActionState({ name: view.name ?? "" })}
