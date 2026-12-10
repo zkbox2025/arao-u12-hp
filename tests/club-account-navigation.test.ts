@@ -146,7 +146,7 @@ describe("外部リンクとログアウト", () => {
   },
   );
 
-  it("不正・未設定URLや未確定の法的URLをリンクにしない", () => {
+  it("不正・未設定URLを外部リンクにしない(規約はアプリ内リンクとして常に表示する)", () => {
     const output = html({
       club: {
         ...CLUB,
@@ -157,8 +157,8 @@ describe("外部リンクとログアウト", () => {
     );
     expect(output).not.toContain("公式HP");
     expect(output).not.toContain("Instagram");
-    expect(output).not.toContain("利用規約");
-    expect(output).not.toContain("プライバシーポリシー");
+    expect(output).toContain('href="/club-legal/terms"');
+    expect(output).toContain('href="/club-legal/privacy"');
   },
   );
 

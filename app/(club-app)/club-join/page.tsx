@@ -52,6 +52,7 @@ export default async function ClubJoinPage() {
   const initialState: ClubJoinApplyActionState = createInitialActionState({ // 初期状態を作る関数
     name: "",
     email: "",
+    agreed: false,
   });
 
   return (

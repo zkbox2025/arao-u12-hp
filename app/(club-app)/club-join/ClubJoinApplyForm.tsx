@@ -12,6 +12,10 @@ import {
   FormErrorAlert, // フォーム全体のエラーをアラートで表示するコンポーネント
 } from "@/app/(club-app)/club/admin/_components/FormErrorAlert";
 import {
+  CLUB_PRIVACY_PATH, // 【追加】プライバシーポリシーのパス
+  CLUB_TERMS_PATH, // 【追加】利用規約のパス
+} from "@/domain/club/legal/legal-paths";
+import {
   CLUB_JOIN_PASSWORD_MIN_LENGTH, // パスワードの最小の長さの定数
   type ClubJoinApplyActionState, // 申請フォームの結果の型
 } from "@/domain/club/join/join-apply-form";
@@ -39,6 +43,7 @@ export function ClubJoinApplyForm({ initialState }: Props) {
   const nameId = useId();
   const emailId = useId();
   const passwordId = useId();
+  const agreedId = useId(); // 【追加】同意チェック欄のID
 
   if (state.status === "success" && state.data?.done) {
     return (
@@ -128,6 +133,46 @@ export function ClubJoinApplyForm({ initialState }: Props) {
             />
             パスワードを表示する
           </label>
+        </div>
+
+        {/* 【追加】規約への同意。リンクは別タブで開き、入力中の内容を消さない */}
+        <div>
+          <div className="flex items-start gap-3 text-sm leading-7">
+            <input
+              id={agreedId}
+              name="agreed"
+              type="checkbox"
+              required
+              defaultChecked={state.values.agreed}
+              key={`agreed-${state.status}-${state.values.agreed}`}
+              aria-invalid={!!state.fieldErrors.agreed?.length}
+              aria-describedby={state.fieldErrors.agreed?.length ? `${agreedId}-error` : undefined}
+              className="mt-2"
+            />
+            <div>
+              <a
+                href={CLUB_TERMS_PATH}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-blue-700 underline"
+              >
+                利用規約
+              </a>
+              と
+              <a
+                href={CLUB_PRIVACY_PATH}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-blue-700 underline"
+              >
+                プライバシーポリシー
+              </a>
+              <label htmlFor={agreedId} className="ml-1">
+                に同意する
+              </label>
+            </div>
+          </div>
+          <FieldErrorList id={`${agreedId}-error`} errors={state.fieldErrors.agreed} />
         </div>
       </fieldset>
 
