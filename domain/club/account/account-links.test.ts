@@ -8,7 +8,6 @@ import {
 } from "vitest";
 
 import {
-  ACCOUNT_LEGAL_URLS,
   getAccountExternalLinks,
   getSafeAccountExternalUrl,
 } from "./account-links";
@@ -81,20 +80,6 @@ describe("getAccountExternalLinks", () => {
   it("未設定・不正URLはリンク自体を返さない", () => {
     expect(getAccountExternalLinks({
       websiteUrl: "javascript:alert(1)",
-      instagramUrl: null,
-    },),).toEqual([],
-    );
-  },
-  );
-
-  it("規約・privacy公開先は未確定のままで、ダミーURLを用意しない", () => {
-    expect(ACCOUNT_LEGAL_URLS).toEqual({
-      terms: null,
-      privacy: null,
-    },
-    );
-    expect(getAccountExternalLinks({
-      websiteUrl: null,
       instagramUrl: null,
     },),).toEqual([],
     );

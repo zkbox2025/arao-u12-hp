@@ -85,6 +85,7 @@ export async function applyClubJoinAction(
     name: formData.get("name"),
     email: formData.get("email"),
     password: formData.get("password"),
+    agreed: formData.get("agreed"), // 【追加】規約への同意(チェックなしならnull)
   });
 
   if (!validation.success) {
@@ -105,7 +106,7 @@ export async function applyClubJoinAction(
       case "ACCEPTED":
         return {
           status: "success",
-          values: { name: "", email: "" }, // 入力を、画面に残さない
+          values: { name: "", email: "", agreed: false }, // 入力を、画面に残さない
           fieldErrors: {},
           formError: null,
           data: { done: true },

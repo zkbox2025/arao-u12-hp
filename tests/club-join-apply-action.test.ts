@@ -39,7 +39,7 @@ const context = { clubSlug: "club-a", tokenHash: "a".repeat(64), contextId: REQU
 function previousState(): ClubJoinApplyActionState {
   return {
     status: "idle",
-    values: { name: "", email: "" },
+    values: { name: "", email: "", agreed: false },
     fieldErrors: {},
     formError: null,
     requestId: REQUEST_ID,
@@ -58,6 +58,7 @@ function form(overrides: Record<string, string> = {}): FormData {
     name: "山田 花子",
     email: "Parent@Example.test",
     password: "abcd1234",
+    agreed: "on", // 【追加】規約への同意(チェック済み)
     ...overrides,
   };
 
@@ -89,7 +90,7 @@ describe("参加リンクの申請Action", () => { // 結果の変換
     });
     expect(state.status).toBe("success");
     expect(state.data).toEqual({ done: true });
-    expect(state.values).toEqual({ name: "", email: "" });
+    expect(state.values).toEqual({ name: "", email: "", agreed: false });
     expect(JSON.stringify(state)).not.toContain("abcd1234");
   });
 
@@ -109,11 +110,20 @@ describe("参加リンクの申請Action", () => { // 結果の変換
     expect(mocks.applyClubJoin).not.toHaveBeenCalled();
   });
 
+  it("規約に同意していない申請は、受け付けない", async () => { // 【追加】
+    const formData = form();
+    formData.delete("agreed"); // チェック欄を回避した送信
+    const state = await applyClubJoinAction(previousState(), formData);
+    expect(state.status).toBe("error");
+    expect(state.fieldErrors.agreed).toBeDefined();
+    expect(mocks.applyClubJoin).not.toHaveBeenCalled();
+  });
+
   it("入力が不正なら、項目のエラーを返し、パスワードを戻さない", async () => {
     const state = await applyClubJoinAction(previousState(), form({ password: "short" }));
     expect(state.status).toBe("error");
     expect(state.fieldErrors.password).toBeDefined();
-    expect(state.values).toEqual({ name: "山田 花子", email: "Parent@Example.test" });
+    expect(state.values).toEqual({ name: "山田 花子", email: "Parent@Example.test", agreed: true });
     expect(JSON.stringify(state)).not.toContain("short");
     expect(mocks.applyClubJoin).not.toHaveBeenCalled();
   });

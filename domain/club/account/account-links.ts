@@ -7,14 +7,7 @@ export type AccountExternalLink = {
   href: string;
 };
 
-// 利用規約とプライバシーポリシーのURLを管理するための定数（現在はnull。URLが決まったら変更すること）
-export const ACCOUNT_LEGAL_URLS: Readonly<{//読み取り専用なので絶対に書き換えられない
-  terms: string | null;
-  privacy: string | null;
-}> = {
-  terms: null,
-  privacy: null,
-};
+// 【修正】利用規約・プライバシーポリシーは、アプリ内のページへ移したため、外部URLの定数は廃止した(domain/club/legal/legal-paths.ts)
 
 //アカウントページの外部URLを安全に取得する関数
 export function getSafeAccountExternalUrl(value: unknown): string | null {
@@ -44,12 +37,12 @@ return url.href; // すべての厳しいチェックをクリアしたら、綺
   }
 }
 
-//アカウントページの外部リンク一覧を生成する関数（HPURL,インスタURL,プライバシーポリシーURL,利用規約URL）
+//アカウントページの外部リンク一覧を生成する関数（HPURL,インスタURL）
 export function getAccountExternalLinks(club: {
   websiteUrl: string | null;
   instagramUrl: string | null;
 }): AccountExternalLink[] {//アカウントの外部リンクの型
-  const candidates = [//４つのリンク候補をリスト化する
+  const candidates = [//2つのリンク候補をリスト化する
     {
       label: "公式HP",
       url: club.websiteUrl,
@@ -57,14 +50,6 @@ export function getAccountExternalLinks(club: {
     {
       label: "Instagram",
       url: club.instagramUrl,
-    },
-    {
-      label: "利用規約",
-      url: ACCOUNT_LEGAL_URLS.terms,// 利用規約とプライバシーポリシーのURLを管理するための定数（現在はnull。URLが決まったら変更すること）
-    },
-    {
-      label: "プライバシーポリシー",
-      url: ACCOUNT_LEGAL_URLS.privacy,// 利用規約とプライバシーポリシーのURLを管理するための定数（現在はnull。URLが決まったら変更すること）
     },
   ];
   return candidates.flatMap((candidate) => {//一つずつ順番に以下を処理する

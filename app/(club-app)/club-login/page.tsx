@@ -32,6 +32,10 @@ import {
 } from "@/src/infrastructure/security/club-invitation-context";
 
 import {
+  ClubLegalLinks,//【追加】利用規約・プライバシーポリシーへのリンクを並べるComponent
+} from "@/app/(club-app)/club-legal/_components/ClubLegalLinks";
+
+import {
   ClearAppBadgeOnMount,//【追加】ログアウト後に、前の利用者の未読バッジを消すComponent
 } from "./ClearAppBadgeOnMount";
 import {
@@ -191,6 +195,9 @@ export default async function ClubLoginPage({
         <LoginForm
           initialState={initialState}
         />
+
+        {/* 【追加】利用規約・プライバシーポリシーへのリンク(パスワードを忘れた方の下) */}
+        <ClubLegalLinks />
       </div>
     </main>
   );

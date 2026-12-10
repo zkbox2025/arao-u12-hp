@@ -13,6 +13,10 @@ import {
 import {
   getAccountExternalLinks,//アカウントページの外部リンク一覧を生成する関数（HPURL,インスタURL,プライバシーポリシーURL,利用規約URL）
 } from "@/domain/club/account/account-links";
+import {
+  CLUB_PRIVACY_PATH,//【追加】プライバシーポリシーのパス
+  CLUB_TERMS_PATH,//【追加】利用規約のパス
+} from "@/domain/club/legal/legal-paths";
 import type {
   ClubAccountView,// クラブアカウントの表示情報
 } from "@/domain/club/account/account-types";
@@ -84,6 +88,13 @@ export function AccountNavigation({
             {link.label}
           </a>
         ),)}
+        {/* 【追加】利用規約・プライバシーポリシー(アプリ内のページ) */}
+        <Link href={CLUB_TERMS_PATH} className={LINK_CLASS}>
+          利用規約
+        </Link>
+        <Link href={CLUB_PRIVACY_PATH} className={LINK_CLASS}>
+          プライバシーポリシー
+        </Link>
       </nav>
       <AccountLogoutButton />
     </section>

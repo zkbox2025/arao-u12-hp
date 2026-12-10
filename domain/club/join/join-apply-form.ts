@@ -20,12 +20,13 @@ export const CLUB_JOIN_PASSWORD_MIN_LENGTH = 8;
 export const CLUB_JOIN_PASSWORD_MAX_LENGTH = 72;
 
 /** 申請フォームの項目名。 */
-export type ClubJoinApplyField = "name" | "email" | "password";
+export type ClubJoinApplyField = "name" | "email" | "password" | "agreed"; // 【修正】規約への同意を追加
 
 /** 申請フォームの、画面に戻してよい値(パスワードは、戻さない)。 */
 export type ClubJoinApplyFormValues = {
   name: string; // 保護者の名前
   email: string; // メールアドレス
+  agreed: boolean; // 【追加】規約・プライバシーポリシーへの同意(エラーで戻したときも、チェックを保つ)
 };
 
 /** 成功時に画面へ返す情報。申請の有無(既存のメールか)は、含めない。 */
@@ -48,7 +49,7 @@ export type ClubJoinApplyValidationResult =
 /**
  * フォームの生の値から、画面に戻してよい値だけを取り出す(パスワードは、取り出さない)。
  * @param formData 送信されたフォーム。
- * @returns 名前とメール(文字列でなければ空)。
+ * @returns 名前・メール(文字列でなければ空)・同意(チェックされていればtrue)。
  */
 export function buildClubJoinApplyFormValues(
   formData: FormData, // フォームの標準の型
@@ -59,18 +60,20 @@ export function buildClubJoinApplyFormValues(
   return {
     name: typeof name === "string" ? name.slice(0, CLUB_JOIN_NAME_MAX_LENGTH) : "",
     email: typeof email === "string" ? email.slice(0, CLUB_JOIN_EMAIL_MAX_LENGTH) : "",
+    agreed: formData.get("agreed") !== null, // 【追加】チェックされたときだけ値が送られる
   };
 }
 
 /**
  * 申請フォームの入力値を、検証する。理由は、項目ごとの固定メッセージだけ。
- * @param input 名前・メール・パスワード(未検証の値)。
+ * @param input 名前・メール・パスワード・同意(未検証の値)。
  * @returns 成功なら正規化済みの値。失敗なら項目ごとのエラー。
  */
 export function validateClubJoinApplyForm(input: {
   name: unknown;
   email: unknown;
   password: unknown;
+  agreed: unknown; // 【追加】規約・プライバシーポリシーへの同意(チェックされた値)
 }): ClubJoinApplyValidationResult {
   const fieldErrors: FieldErrors<ClubJoinApplyField> = {};
   const name = typeof input.name === "string" ? input.name : "";
@@ -98,6 +101,11 @@ export function validateClubJoinApplyForm(input: {
     fieldErrors.password = [`パスワードは${CLUB_JOIN_PASSWORD_MAX_LENGTH}文字以内で入力してください。`];
   } else if (!/[A-Za-z]/u.test(password) || !/[0-9]/u.test(password)) {
     fieldErrors.password = ["パスワードは英字と数字を含めて入力してください。"];
+  }
+
+  // 【追加】同意がなければ、送信させない(画面のチェック欄を回避した送信も、ここで断る)
+  if (input.agreed === null || input.agreed === undefined || input.agreed === false) {
+    fieldErrors.agreed = ["利用規約とプライバシーポリシーへの同意が必要です。"];
   }
 
   if (!applicant.success || Object.keys(fieldErrors).length > 0 || typeof password !== "string") {
