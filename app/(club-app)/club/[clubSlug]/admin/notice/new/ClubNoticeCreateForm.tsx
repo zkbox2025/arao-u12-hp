@@ -435,7 +435,7 @@ const formRef =
 
         <p className="mt-3 text-xs leading-5 text-neutral-500">
           下書きは会員画面に表示されません。
-          公開すると対象会員へ未読のお知らせとして表示されます。
+          公開すると公開対象者へ未読のお知らせとして表示されます。
         </p>
 
         <FieldErrorList

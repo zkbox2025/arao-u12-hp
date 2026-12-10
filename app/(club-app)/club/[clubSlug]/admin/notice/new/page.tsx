@@ -94,10 +94,6 @@ const lineTargets =
         <h1 className="text-2xl font-bold text-neutral-900">
           お知らせ新規作成
         </h1>
-
-        <p className="text-sm leading-6 text-neutral-600">
-          会員へ公開するお知らせを作成します。
-        </p>
       </header>
 
       <ClubNoticeCreateForm

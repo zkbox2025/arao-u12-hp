@@ -162,8 +162,9 @@ export default async function ClubAccountPage({
           action={updateAccountNameAction.bind(null, view.club.slug)}
         />
       </section>
+      {/* 【修正】子どもの欄を、「登録されている子ども」と「子どもの追加」の2つの枠に分けた */}
       <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
-        <h2 className="text-lg font-bold text-slate-900">子ども</h2>
+        <h2 className="text-lg font-bold text-slate-900">登録されている子ども</h2>
         {view.children.length === 0 ? (
           <p className="text-sm text-slate-600">
             クラブに所属する子どもは登録されていません。
@@ -173,43 +174,63 @@ export default async function ClubAccountPage({
             {view.children.map((child) => (
               <li
                 key={`${view.club.slug}:${child.id}`}
-                className="rounded-lg border border-slate-200 p-4"
+                className="rounded-lg border border-slate-200 bg-slate-50"
               >
-                <p className="wrap-break-word font-bold text-slate-900">{child.name}</p>
-                <p className="mt-1 text-sm text-slate-600">
-                  学年：{CHILD_GRADE_OPTIONS.find((option) => option.value === child.grade)//子どもの学年のバリューとラベル一覧からバリューを抜き出しその中に含まれてるかをチェックする
-                    ?.label ?? "未設定"}
-                </p>
-                <ChildForm
-                  key={`${view.club.slug}:${child.id}`}
-                  childId={child.id}
-                  initialState={createInitialActionState({
-                    name: child.name,
-                    grade: child.grade ?? "",
-                  })}
-                  action={updateChildAction.bind(null, view.club.slug, child.id)}
-                  withdrawal={{
-                    initialState: createInitialActionState({ childId: child.id }),
-                    action: withdrawChildFromClubAction.bind(null, view.club.slug, child.id),
-                  }}
-                />
+                {/* 子どもの氏名・学年の表示 */}
+                <div className="p-4">
+                  <p className="wrap-break-word font-bold text-slate-900">{child.name}</p>
+                  <p className="mt-1 text-sm text-slate-600">
+                    学年：{CHILD_GRADE_OPTIONS.find((option) => option.value === child.grade)//子どもの学年のバリューとラベル一覧からバリューを抜き出しその中に含まれてるかをチェックする
+                      ?.label ?? "未設定"}
+                  </p>
+                </div>
+                {/* 編集・クラブから外す操作は、押したときだけ開く */}
+                <details className="group border-t border-slate-200 bg-white">
+                  <summary className="cursor-pointer select-none px-4 py-3 text-sm font-bold text-blue-700">
+                    情報の編集・クラブから外す
+                  </summary>
+                  <div className="space-y-4 px-4 pb-4 pt-1">
+                    <ChildForm
+                      key={`${view.club.slug}:${child.id}`}
+                      childId={child.id}
+                      initialState={createInitialActionState({
+                        name: child.name,
+                        grade: child.grade ?? "",
+                      })}
+                      action={updateChildAction.bind(null, view.club.slug, child.id)}
+                      withdrawal={{
+                        initialState: createInitialActionState({ childId: child.id }),
+                        action: withdrawChildFromClubAction.bind(null, view.club.slug, child.id),
+                      }}
+                    />
+                  </div>
+                </details>
               </li>
             ),)}
           </ul>
         )}
-        <ChildForm
-          key={newChildState.requestId}
-          initialState={newChildState}
-          action={createChildAction.bind(null, view.club.slug)}
-        />
+      </section>
+      <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+        <h2 className="text-lg font-bold text-slate-900">子どもの追加</h2>
+        <div className="rounded-lg border border-slate-200 p-4">
+          <h3 className="mb-3 text-base font-bold text-slate-900">子どもを新しく登録</h3>
+          <ChildForm
+            key={newChildState.requestId}
+            initialState={newChildState}
+            action={createChildAction.bind(null, view.club.slug)}
+          />
+        </div>
         {/* 【修正】戻せる子どもがいる場合だけ表示する */}
         {hasAttachableChildren ? (
-          <ChildMembershipOperations
-            key={`candidates:${newChildState.requestId}`}
-            mode="add"
-            loadAction={getAttachableChildrenAction.bind(null, view.club.slug)}//loadAction：選択肢をDBからとってくる関数
-            action={addChildToClubAction.bind(null, view.club.slug)}
-          />
+          <div className="rounded-lg border border-slate-200 p-4">
+            <h3 className="text-base font-bold text-slate-900">外した子どもを戻す</h3>
+            <ChildMembershipOperations
+              key={`candidates:${newChildState.requestId}`}
+              mode="add"
+              loadAction={getAttachableChildrenAction.bind(null, view.club.slug)}//loadAction：選択肢をDBからとってくる関数
+              action={addChildToClubAction.bind(null, view.club.slug)}
+            />
+          </div>
         ) : null}
       </section>
       {supportForm}
