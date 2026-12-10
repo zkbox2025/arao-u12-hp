@@ -73,7 +73,8 @@ export function ChildForm({ initialState, action, childId, withdrawal }: Props) 
           disabled={form.pending || form.isOpen || membershipBusy}
           className="space-y-3"
         >
-          <legend className="font-bold">{childId ? "子どもの情報を編集" : "子どもを新しく登録"}</legend>
+          {/* 【修正】新規登録は、枠の見出し(h2)があるので、画面には出さず、読み上げ用にだけ残す */}
+          <legend className={childId ? "font-bold" : "sr-only"}>{childId ? "子どもの情報を編集" : "子どもを新しく登録"}</legend>
           <input
             type="hidden"
             name="requestId"
