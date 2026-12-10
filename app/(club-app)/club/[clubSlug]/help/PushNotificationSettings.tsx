@@ -10,12 +10,15 @@ import {
 } from "react";
 
 import {
+  AccountConfirmDialog,//【追加】確認ダイアログ(モーダル)のComponent
+} from "@/app/(club-app)/club/[clubSlug]/account/AccountConfirmDialog";
+import {
   checkPushSubscriptionAction,//この端末の登録がサーバーに保存済みかを確認するServer Action
   registerPushSubscriptionAction,//受信登録をサーバーへ保存するServer Action
   removePushSubscriptionAction,//この端末の受信登録を削除するServer Action
 } from "@/app/(club-app)/club/push-actions";
 import {
-  writePushDeviceSetting,//【追加】この端末・利用者の通知の意思を保存する関数
+  writePushDeviceSetting,//この端末・利用者の通知の意思を保存する関数
 } from "@/domain/club/push/push-device-setting";
 import {
   decidePushAvailability,//環境から案内する状態を決める関数
@@ -32,11 +35,11 @@ import {
  */
 type Props = {
   vapidPublicKey: string | null; // サーバーに設定されたVAPID公開鍵(未設定ならnull)
-  userKey: string | null; // 【追加】利用者ごとの印(ハッシュ)。取得できない場合はnull
+  userKey: string | null; // 利用者ごとの印(ハッシュ)。取得できない場合はnull
 };
 
 /**
- * 【追加】この端末・利用者の通知の意思を保存する。保存できなくても設定自体は妨げない。
+ * この端末・利用者の通知の意思を保存する。保存できなくても設定自体は妨げない。
  * @param userKey 利用者ごとの印
  * @param setting 保存する意思
  */
@@ -57,10 +60,10 @@ const SERVICE_WORKER_SCOPE = "/club/";
 
 /** 画面の表示状態。 */
 type ViewState =
-  | { kind: "CHECKING" }
-  | { kind: "READY"; availability: PushAvailability; registered: boolean }
-  | { kind: "WORKING" }
-  | { kind: "FAILED"; availability: PushAvailability; registered: boolean };
+  | { kind: "CHECKING" }//確認中
+  | { kind: "READY"; availability: PushAvailability; registered: boolean }//表示準備完了
+  | { kind: "WORKING" }//処理中(登録・解除の実行中)
+  | { kind: "FAILED"; availability: PushAvailability; registered: boolean };//失敗
 
 /** 画面を開いた時点の環境と状態。 */
 type Snapshot = {
@@ -70,7 +73,7 @@ type Snapshot = {
 };
 
 /**
- * ブラウザーの現在の環境を読み取る。画面表示後(ブラウザー内)でだけ呼ぶ。
+ * ブラウザーの現在の環境を読み取って判定しやすい値で返す。画面表示後(ブラウザー内)でだけ呼ぶ。
  * @param hasPublicKey VAPID公開鍵が設定されているか
  * @returns 通知に関する環境
  */
@@ -100,7 +103,7 @@ function readEnvironment(hasPublicKey: boolean): PushEnvironment {
  * @returns 受信登録、なければnull
  */
 async function getExistingSubscription(): Promise<PushSubscription | null> {
-  const registration = await navigator.serviceWorker.getRegistration(SERVICE_WORKER_SCOPE); // 登録済みSWの取得
+  const registration = await navigator.serviceWorker.getRegistration(SERVICE_WORKER_SCOPE); // SERVICE_WORKER_SCOPE の範囲に登録済みの Service Worker（ServiceWorkerRegistration：バックグラウンドで動く仕組み）を取得する
   if (!registration) {
     return null;
   }
@@ -139,12 +142,13 @@ async function takeSnapshot(hasPublicKey: boolean): Promise<Snapshot> {
 export function PushNotificationSettings({ vapidPublicKey, userKey }: Props) {
   const [platform, setPlatform] = useState<Snapshot["platform"] | null>(null); // 端末の種類
   const [view, setView] = useState<ViewState>({ kind: "CHECKING" }); // 表示状態
+  const [confirmKind, setConfirmKind] = useState<"enable" | "disable" | null>(null); // 【追加】開いている確認ダイアログ(なければnull)
 
   /** 状態を調べ直して、画面へ反映する。 */
   const refresh = useCallback(async () => { // 再確認のコールバック
     const snapshot = await takeSnapshot(vapidPublicKey !== null); // 状態を調べる関数
     if (snapshot.registered) {
-      saveSetting(userKey, "ENABLED"); // 【追加】登録済みなら、再ログイン時の自動復元の対象にする
+      saveSetting(userKey, "ENABLED"); // 登録済みなら、再ログイン時の自動復元の対象にする（ログアウト時にデータを削除するため、ログイン時に再度復元する必要があるため）
     }
     setPlatform(snapshot.platform);
     setView({
@@ -227,7 +231,7 @@ export function PushNotificationSettings({ vapidPublicKey, userKey }: Props) {
         }
         await subscription.unsubscribe(); // 端末の受信登録を解除するメソッド
       }
-      saveSetting(userKey, "STOPPED"); // 【追加】明示的に停止した端末は、自動で再開しない
+      saveSetting(userKey, "STOPPED"); // 明示的に停止した端末は、自動で再開しない
       setView({ kind: "READY", availability: "AVAILABLE", registered: false });
     } catch {
       setView({ kind: "FAILED", availability: "AVAILABLE", registered: true });
@@ -274,7 +278,7 @@ export function PushNotificationSettings({ vapidPublicKey, userKey }: Props) {
         <div className="space-y-3">
           <button
             type="button"
-            onClick={() => void enable()} // 有効化を実行するコールバック
+            onClick={() => setConfirmKind("enable")} // 【修正】確認ダイアログを開くコールバック
             className="min-h-11 rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-800"
           >
             通知を有効にする
@@ -311,7 +315,7 @@ export function PushNotificationSettings({ vapidPublicKey, userKey }: Props) {
           </p>
           <button
             type="button"
-            onClick={() => void disable()} // 停止を実行するコールバック
+            onClick={() => setConfirmKind("disable")} // 【修正】確認ダイアログを開くコールバック
             className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50"
           >
             この端末の通知を停止する
@@ -321,6 +325,28 @@ export function PushNotificationSettings({ vapidPublicKey, userKey }: Props) {
           </p>
         </div>
       ) : null}
+
+      {/* 【追加】有効化・停止の確認。「確認する」を押したクリックの中で処理を始める(許可の画面は、この操作の直後にだけ出せるため) */}
+      <AccountConfirmDialog
+        isOpen={confirmKind !== null}
+        pending={false}
+        title={confirmKind === "disable" ? "この端末の通知を停止しますか？" : "この端末の通知を有効にしますか？"}
+        confirmLabel={confirmKind === "disable" ? "停止する" : "有効にする"}
+        onClose={() => setConfirmKind(null)} // ダイアログを閉じるコールバック
+        onConfirm={() => {
+          const kind = confirmKind; // 押された時点の種類を控える
+          setConfirmKind(null); // ダイアログを閉じる
+          if (kind === "disable") {
+            void disable(); // 停止を実行する関数
+          } else if (kind === "enable") {
+            void enable(); // 有効化を実行する関数
+          }
+        }}
+      >
+        {confirmKind === "disable"
+          ? "「停止する」を押すと、この端末にだけ通知が届かなくなります。ほかの端末の通知は変わりません。このページから、いつでも、もう一度有効にできます。"
+          : "「有効にする」を押すと、新しいお知らせやイベントの更新が、この端末に通知されます。通知の許可を求める画面が表示されたら、「許可」を押してください。"}
+      </AccountConfirmDialog>
 
       {platform === "ios" ? <IosSteps /> : null}
       {platform === "android" ? <AndroidSteps /> : null}
