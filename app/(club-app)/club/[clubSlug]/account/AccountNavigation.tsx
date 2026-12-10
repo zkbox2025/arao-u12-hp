@@ -88,7 +88,6 @@ export function AccountNavigation({
             {link.label}
           </a>
         ),)}
-        {/* 【追加】利用規約・プライバシーポリシー(アプリ内のページ) */}
         <Link href={CLUB_TERMS_PATH} className={LINK_CLASS}>
           利用規約
         </Link>

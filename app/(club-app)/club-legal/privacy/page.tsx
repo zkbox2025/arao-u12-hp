@@ -22,7 +22,7 @@ export const metadata: Metadata = {
  */
 export default function ClubPrivacyPage() {
   return (
-    <LegalPageShell title="クラブ運営アプリ プライバシーポリシー">
+    <LegalPageShell title="プライバシーポリシー">
       <p>
         {CLUB_LEGAL_OPERATOR_NAME}(以下「運営者」)は、クラブ運営アプリ(以下「本アプリ」)に
         おける利用者の情報を、次のとおり取り扱います。

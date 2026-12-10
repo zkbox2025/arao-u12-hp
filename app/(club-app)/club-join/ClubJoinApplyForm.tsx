@@ -12,8 +12,8 @@ import {
   FormErrorAlert, // フォーム全体のエラーをアラートで表示するコンポーネント
 } from "@/app/(club-app)/club/admin/_components/FormErrorAlert";
 import {
-  CLUB_PRIVACY_PATH, // 【追加】プライバシーポリシーのパス
-  CLUB_TERMS_PATH, // 【追加】利用規約のパス
+  CLUB_PRIVACY_PATH, // プライバシーポリシーのパス
+  CLUB_TERMS_PATH, // 利用規約のパス
 } from "@/domain/club/legal/legal-paths";
 import {
   CLUB_JOIN_PASSWORD_MIN_LENGTH, // パスワードの最小の長さの定数
@@ -135,7 +135,7 @@ export function ClubJoinApplyForm({ initialState }: Props) {
           </label>
         </div>
 
-        {/* 【追加】規約への同意。リンクは別タブで開き、入力中の内容を消さない */}
+        {/* 規約への同意。リンクは別タブで開き、入力中の内容を消さない */}
         <div>
           <div className="flex items-start gap-3 text-sm leading-7">
             <input

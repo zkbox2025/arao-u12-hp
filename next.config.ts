@@ -25,6 +25,9 @@ const nextConfig: NextConfig = {
 
   allowedDevOrigins: [
     "https://ngrok-free.dev",
+    "192.168.210.188",
+    "192.168.210.198",
+    "*.trycloudflare.com",
   ],
 
   experimental: {

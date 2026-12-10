@@ -196,7 +196,6 @@ export default async function ClubLoginPage({
           initialState={initialState}
         />
 
-        {/* 【追加】利用規約・プライバシーポリシーへのリンク(パスワードを忘れた方の下) */}
         <ClubLegalLinks />
       </div>
     </main>

@@ -163,6 +163,7 @@ additional_redirect_urls = [
   "http://192.168.210.198:3000/welcome\\?**",
   "http://127.0.0.1:3000/welcome\\?**",
   "http://localhost:3000/welcome\\?**",
+  "https://uncertainty-faq-pills-gui.trycloudflare.com/**"
 ]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
