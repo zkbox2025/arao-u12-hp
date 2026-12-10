@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>クラブ運営アプリ 登録・設定ガイド（保護者の皆さまへ）</title>
+<style>
+  @page { size: A4; margin: 11mm 12mm; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0;
+    color: #1f2937;
+    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    font-size: 9.8pt;
+    line-height: 1.48;
+    background: #e5e7eb;
+  }
+  .page {
+    width: 210mm;
+    min-height: 297mm;
+    margin: 8mm auto;
+    padding: 11mm 12mm;
+    background: #fff;
+    page-break-after: always;
+    break-after: page;
+    overflow: hidden;
+  }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+  @media print {
+    body { background: #fff; }
+    .page { margin: 0; padding: 0; width: auto; min-height: 0; height: 272mm; box-shadow: none; }
+  }
+  h1 { margin: 0; font-size: 17pt; line-height: 1.3; }
+  .lead { margin: 2mm 0 0; font-size: 10pt; color: #374151; }
+  .title { padding: 4mm 5mm; border-radius: 3mm; background: #1d4ed8; color: #fff; }
+  .title .club { font-size: 9pt; opacity: .9; }
+  h2 {
+    margin: 4mm 0 1.6mm;
+    padding-left: 3mm;
+    border-left: 1.6mm solid #1d4ed8;
+    font-size: 12.5pt;
+    line-height: 1.3;
+  }
+  h3 { margin: 0 0 1.5mm; font-size: 10.5pt; }
+  p { margin: 0 0 1.5mm; }
+  ol { margin: 0; padding-left: 5.2mm; }
+  li { margin-bottom: 1mm; }
+  .box { padding: 3mm 4mm; border: .3mm solid #d1d5db; border-radius: 2mm; background: #f9fafb; }
+  .note { padding: 2.5mm 3.5mm; border: .3mm solid #fcd34d; border-radius: 2mm; background: #fffbeb; font-size: 9.2pt; }
+  .warn { padding: 2.5mm 3.5mm; border: .3mm solid #fca5a5; border-radius: 2mm; background: #fef2f2; font-size: 9.6pt; font-weight: bold; color: #991b1b; }
+  .small { font-size: 8.8pt; color: #4b5563; }
+  .cols { display: flex; gap: 4mm; }
+  .cols > div { flex: 1; }
+  .ios { border-color: #93c5fd; background: #eff6ff; }
+  .android { border-color: #86efac; background: #f0fdf4; }
+  .fill {
+    display: inline-block; min-width: 60mm; padding: 0 2mm;
+    border-bottom: .3mm solid #6b7280; font-weight: bold;
+  }
+  .qr {
+    width: 28mm; height: 28mm; flex: none;
+    border: .4mm dashed #9ca3af; border-radius: 1.5mm;
+    display: flex; align-items: center; justify-content: center;
+    text-align: center; font-size: 8pt; color: #6b7280;
+  }
+  .row { display: flex; gap: 4mm; align-items: center; }
+  .steps li::marker { font-weight: bold; color: #1d4ed8; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.4pt; }
+  th, td { border: .3mm solid #d1d5db; padding: 1.4mm 2.4mm; text-align: left; vertical-align: top; }
+  th { width: 33%; background: #f3f4f6; }
+  .foot { margin-top: 3mm; padding-top: 2mm; border-top: .3mm solid #d1d5db; font-size: 8.6pt; color: #4b5563; }
+  .keep { break-inside: avoid; page-break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ============ 1ページ目：登録のお願い・登録の手順 ============ -->
+<section class="page">
+  <div class="title">
+    <div class="club">ARAO U-12</div>
+    <h1>クラブ運営アプリ　登録・設定ガイド</h1>
+    <p class="lead" style="color:#fff;">保護者の皆さまへ</p>
+  </div>
+
+  <h2>登録のお願い</h2>
+  <p>今後、クラブの重要なお知らせや、練習・練習試合・大会の詳細は、運営アプリでお伝えする予定です。</p>
+  <p><strong>欠席連絡は、これまでどおり、グループチャットへお願いします。</strong></p>
+  <div class="box keep">
+    <div class="row">
+      <div style="flex:1;">
+        <p>登録URL：欠席連絡でお使いのグループチャットに載せています</p>
+        <p>登録のお願い期限：2027年1月6日（水）20:08</p>
+        <p class="small">※登録URLは、LINEグループでもお送りします。右のQRコードからも開けます。</p>
+      </div>
+      <div class="qr">QRコード<br>（貼り付け欄）</div>
+    </div>
+  </div>
+  <p class="small" style="margin-top:2mm;">
+    全員の登録状況を確認してから、アプリ中心の連絡へ切り替えます。それまでは、重要な連絡をLINEにも掲載します。
+  </p>
+
+  <h2>登録の手順（所要時間：10分ほど）</h2>
+  <ol class="steps">
+    <li><strong>登録URLを開き、</strong>メールアドレス・保護者のお名前・パスワードを入力して送信します。</li>
+    <li><strong>確認メールが届きます。</strong>届かないときは、迷惑メールフォルダーも確認してください。</li>
+    <li><strong>確認メールのリンクを開き、</strong>画面の案内に従って「登録を送信する」ボタンを押します。</li>
+    <li><strong>（※４については今回は省略します）画面に表示された確認用の数字と保護者の名前を、グループチャットで代表へ</strong>送ってください。</li>
+    <li><strong>代表が申請を確認し、承認します。</strong>少しお待ちください。</li>
+    <li><strong>承認後に届く「登録完了メール」の案内から、</strong>ログインします。</li>
+  </ol>
+
+  <div class="warn keep" style="margin-top:3mm;">
+    パスワードは、代表を含め、誰にも伝えないでください。
+  </div>
+
+  <div class="note keep" style="margin-top:3mm;">
+    <strong>有効期限</strong>　参加リンク：30日　／　確認メール：24時間　／　確認用の数字：7日<br>
+    期限が切れた場合や、承認したのに完了メールが届かない場合は、個別に対応します。ご連絡ください。
+  </div>
+
+  <p class="foot">次のページ：ログインできたら、ホーム画面への追加と、通知の設定をしましょう。</p>
+</section>
+
+<!-- ============ 2ページ目：ホーム画面追加・通知設定 ============ -->
+<section class="page">
+  <div class="title">
+    <div class="club">ARAO U-12　クラブ運営アプリ</div>
+    <h1>ログイン後：ホーム画面への追加と通知の設定</h1>
+    <p class="lead" style="color:#fff;">この2つを設定すると、すぐにアプリを開けて、新しいお知らせに気付きやすくなります。</p>
+  </div>
+
+  <h2>① スマホのホーム画面にアイコンを追加する</h2>
+  <p>ログイン後に「ホーム画面から、すぐに開けます」という案内が出ます。［追加する方法を見る］を押すと、手順が表示されます。</p>
+  <div class="cols">
+    <div class="box ios keep">
+      <h3>iPhoneの場合</h3>
+      <ol>
+        <li>Safariで、アプリを開きます。</li>
+        <li>画面下の「共有」ボタン（<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="共有ボタン" style="display:inline-block;vertical-align:-3px;margin:0 2px;">
+  <path d="M12 3v12" />
+  <path d="m7 8 5-5 5 5" />
+  <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+</svg>）を押します。</li>
+        <li>メニューを上になぞり、「ホーム画面に追加」を押します。</li>
+        <li>「Webアプリとして開く」が出たら、オンにします。</li>
+        <li>「追加」を押します。</li>
+      </ol>
+    </div>
+    <div class="box android keep">
+      <h3>Androidの場合</h3>
+      <ol>
+        <li>ChromeなどのブラウザーでURLを開きます。</li>
+        <li>右上の「︙」（点が縦に3つ）を押します。</li>
+        <li>「ホーム画面に追加」または「インストール」を押します。</li>
+        <li>確認画面が出たら、「追加」を押します。</li>
+      </ol>
+    </div>
+  </div>
+  <div class="note keep" style="margin-top:2.5mm;">
+    登録手続きやメール確認の<strong>リンクの画面からは、追加しないでください。</strong>ログイン後の画面で追加します。<br>
+    追加方法は、マイページの「ヘルプ・使い方」からいつでも確認できます。
+  </div>
+
+  <h2>② 通知を受け取る設定をする</h2>
+  <p>新しいお知らせやイベントが公開・更新されたときに、スマホへ通知が届きます。</p>
+  <div class="warn keep" style="margin-bottom:2.5mm;">
+    iPhoneは、ホーム画面のアイコンから開かないと、通知を設定できません。（iOS 16.4以上）
+  </div>
+  <ol class="steps">
+    <li>上の①で、ホーム画面にアイコンを追加します。</li>
+    <li><strong>ホーム画面のアイコンから</strong>アプリを開き、ログインします。（Androidは、ブラウザーからでも設定できます）</li>
+    <li>「クラブからの更新通知を受け取る」の案内で、［通知設定をする方法を見る］を押します。</li>
+    <li>ヘルプの［通知を有効にする］を押し、通知を<strong>「許可」</strong>します。</li>
+    <li>「通知設定が完了しました」と表示されれば完了です。</li>
+  </ol>
+
+  <h2>通知について</h2>
+  <table class="keep">
+    <tr><th>通知の表示</th><td>「新しいお知らせが公開されました」「イベントが更新されました」のような短い文だけが表示されます。内容は、通知を押してアプリで確認してください。</td></tr>
+    <tr><th>アイコンの数字</th><td>未読のお知らせと、終わっていないイベントの数です。読むと減ります。</td></tr>
+    <tr><th>届かないとき</th><td>スマホの設定で、このアプリの通知がオフ、または、おやすみ・集中モードになっていないか確認してください。</td></tr>
+    <tr><th>通知を止めたいとき</th><td>ヘルプの［この端末の通知を停止する］を押します。</td></tr>
+    <tr><th>ログアウトしたとき</th><td>その端末の通知は止まります。もう一度ログインすると、以前に設定していれば、自動で再開します。</td></tr>
+  </table>
+
+  <p class="small" style="margin-top:2.5mm;">
+    ※通知は、スマホの仕組みを使うため、必ず届くことを保証するものではありません。<br>
+    ※スマホの機種やバージョンによって、ボタンの名前や位置が異なる場合があります。
+  </p>
+
+</section>
+
+</body>
+</html>

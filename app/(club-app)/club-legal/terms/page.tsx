@@ -22,7 +22,7 @@ export const metadata: Metadata = {
  */
 export default function ClubTermsPage() {
   return (
-    <LegalPageShell title="クラブ運営アプリ 利用規約">
+    <LegalPageShell title="利用規約">
       <p>
         この利用規約(以下「本規約」)は、{CLUB_LEGAL_OPERATOR_NAME}(以下「運営者」)が提供する
         クラブ運営アプリ(以下「本アプリ」)の利用条件を定めるものです。本アプリを利用する人

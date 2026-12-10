@@ -73,7 +73,7 @@ export function validateClubJoinApplyForm(input: {
   name: unknown;
   email: unknown;
   password: unknown;
-  agreed: unknown; // 【追加】規約・プライバシーポリシーへの同意(チェックされた値)
+  agreed: unknown; // 規約・プライバシーポリシーへの同意(チェックされた値)
 }): ClubJoinApplyValidationResult {
   const fieldErrors: FieldErrors<ClubJoinApplyField> = {};
   const name = typeof input.name === "string" ? input.name : "";
