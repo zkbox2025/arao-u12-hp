@@ -55,6 +55,26 @@ model PageContent {
   @@unique([pageKey, blockKey]) // 1ページ内に、同じブロックが重複しないように
 }
 
+//【追加】HPのトップページのメインビジュアル写真(最大5枚。表示順はsortOrder)
+model TopHeroImage {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sortOrder Int // 表示順(小さい順。0から連番)
+
+  imageUrl  String // 公開URL
+  imagePath String // ストレージ内のパス(削除用)
+  imageAlt  String // 代替テキスト(公開画面のaltに使う)
+
+  mobileFocalX  Int @default(50) // スマホで中心にしたい位置の横(0=左端〜100=右端)
+  mobileFocalY  Int @default(50) // スマホで中心にしたい位置の縦(0=上端〜100=下端)
+  desktopFocalX Int @default(50) // PCの横
+  desktopFocalY Int @default(50) // PCの縦
+
+  @@index([sortOrder])
+}
+
 //練習場所・時間変更画面用（お知らせ）
 model Notice {
   id        String        @id @default(uuid())
@@ -239,7 +259,7 @@ model AppUser {
   pushSubscriptions ClubPushSubscription[]
 }
 
-//【追加】Web Pushの受信登録(端末ごと)。endpoint・鍵は秘匿情報のためログ・画面へ出さない。
+//Web Pushの受信登録(端末ごと)。endpoint・鍵は秘匿情報のためログ・画面へ出さない。
 //同じ端末で別の利用者がログインした場合は、endpointを基に持ち主(userId)を付け替える
 model ClubPushSubscription {
   id        String   @id @default(uuid())
@@ -260,7 +280,7 @@ model ClubPushSubscription {
   deliveries ClubPushDelivery[]
 }
 
-//【追加】Web Pushの送信待ち・結果(端末ごと)。LINE配信と同じ「DBへ記録→応答後に送信→Cronで再送」方式
+//Web Pushの送信待ち・結果(端末ごと)。LINE配信と同じ「DBへ記録→応答後に送信→Cronで再送」方式
 //イベント・お知らせの削除時は、送信待ちも一緒に消える。本文は保存しない(送信時に固定文面を作る)
 model ClubPushDelivery {
   id        String   @id @default(uuid())

@@ -19,6 +19,15 @@ import {
   STAFF_TOP_SUMMARY_BODY_FALLBACK,
   STAFF_TOP_SUMMARY_TITLE_FALLBACK,
 } from "@/constants/staff/fallbacks";
+import { ScrollReveal } from "@/components/public/scroll-reveal/ScrollReveal"; // 【追加】セクションをフェードアップさせる枠
+import { findTopHeroImages } from "@/lib/repositories/top-hero"; // 【追加】メインビジュアル写真を取得する関数
+import { isAllowedHeroImageUrl } from "@/lib/top-hero/top-hero-policy"; // 【追加】公開してよい画像URLかを確認する関数
+import { TopHeroVisual } from "@/components/public/top-hero/TopHeroVisual"; // 【追加】メインビジュアル
+import {
+  TOP_HERO_BODY_OVERLAY_CLASS, // 【追加】本文に重ねる白い半透明の覆い(クラス)
+  TOP_HERO_FIXED_BACKGROUND, // 【追加】写真を画面全体の固定背景にするか
+} from "@/constants/top-hero";
+import { SITE_NAME_LINES } from "@/constants/site"; // 【追加】クラブ名(2行に分けた表示用)
 import { MonthlyPracticePlanLinks } from "@/components/public/MonthlyPracticePlanLinks";
 import { PracticeScheduleChangeLink } from "@/components/public/PracticeScheduleChangeLink";//練習スケジュール変更ページへの共通リンク
 
@@ -82,12 +91,27 @@ function validateImageUrl(value?: string | null) {
 export const dynamic = "force-dynamic";
 
 export default async function ExplorePage() {
-const [contents, monthlyPracticePlans, staffPageSetting] =
+const [contents, monthlyPracticePlans, staffPageSetting, heroImages] =
   await Promise.all([
     findPageContentsByPageKey("TOP"),
     findLatestPublishedMonthlyPracticePlans(2),
     findStaffPageSetting(),
+    findTopHeroImages(), // 【追加】メインビジュアル写真(表示順)
   ]);
+
+// 【追加】自サイトのストレージの画像だけを、メインビジュアルに使う
+const heroVisualImages = heroImages
+  .filter((image) =>
+    isAllowedHeroImageUrl(image.imageUrl, process.env.NEXT_PUBLIC_SUPABASE_URL),
+  )
+  .map((image) => ({
+    id: image.id,
+    imageUrl: image.imageUrl,
+    imageAlt: image.imageAlt,
+    unoptimized: image.imageUrl.startsWith("http://"), // ローカル(http)の画像は、最適化の対象外のホストなので、そのまま表示する
+    mobile: image.mobile,
+    desktop: image.desktop,
+  }));
 
 const contentMap = toContentMap(contents);
 const summarySections = buildTopSummarySections(contentMap);
@@ -103,15 +127,22 @@ const topDisplaySections = summarySections.flatMap((section) => {
   ];
 });
 
+  const fixedBackground = TOP_HERO_FIXED_BACKGROUND; // 【追加】固定背景にするか(falseなら変更前の表示)
+
   return (
-    <div className="relative">
+    <div className={fixedBackground ? "relative z-10" : "relative"}>
+      {/* 【追加】メインビジュアル(クラブ名が、この画面の見出し(h1)になる) */}
+      <TopHeroVisual
+        clubNameLines={SITE_NAME_LINES}
+        images={heroVisualImages}
+        fixedBackground={fixedBackground}
+      />
+
+      <TopPageBody fixedBackground={fixedBackground} hasPhotos={heroVisualImages.length > 0}>
       <section
-        aria-labelledby="top-menu-title"
+        aria-label="トップページ内メニュー"
         className="border-b border-neutral-300 pb-8 pt-6 sm:pb-10 sm:pt-8"
       >
-        <h1 id="top-menu-title" className="sr-only">
-          ARAO U-12 BASKETBALL CLUB トップページ
-        </h1>
 
         <nav aria-label="トップページ内メニュー">
           <ul className="grid grid-cols-3 gap-3 sm:grid-cols-6 sm:gap-4">
@@ -130,24 +161,29 @@ const topDisplaySections = summarySections.flatMap((section) => {
           </ul>
         </nav>
       </section>
+      {/* 【追加】JavaScriptが無効なときは、リビールの表示前の状態にせず、すぐ表示する */}
+      <noscript>
+        <style>{"[data-reveal]{opacity:1!important;transform:none!important;animation:none!important}"}</style>
+      </noscript>
       {monthlyPracticePlans.length > 0 ? (
-  <MonthlyPracticePlanSection plans={monthlyPracticePlans} />
+  <ScrollReveal>
+    <MonthlyPracticePlanSection plans={monthlyPracticePlans} />
+  </ScrollReveal>
 ) : null}
 
 <div className="divide-y divide-neutral-300">
   {topDisplaySections.map((item) => {
     if (item.type === "staff") {
       return (
-        <StaffSummarySection
-          key="staff-summary"
-          staffPageSetting={staffPageSetting}
-        />
+        <ScrollReveal key="staff-summary">
+          <StaffSummarySection staffPageSetting={staffPageSetting} />
+        </ScrollReveal>
       );
     }
 
     return (
+      <ScrollReveal key={item.section.id}>
       <TopSummarySection
-        key={item.section.id}
         id={item.section.id}
         title={item.section.title}
         heading={item.section.heading}
@@ -157,9 +193,12 @@ const topDisplaySections = summarySections.flatMap((section) => {
         imageUrl={item.section.imageUrl}
         imageAlt={item.section.imageAlt}
       />
+      </ScrollReveal>
     );
   })}
 </div>
+
+      </TopPageBody>
 
       <a
         href="#top"
@@ -167,6 +206,39 @@ const topDisplaySections = summarySections.flatMap((section) => {
       >
         ▲ページ上部へ
       </a>
+    </div>
+  );
+}
+
+/**
+ * 【追加】トップページの本文部分。固定背景のときは、画面の端まで広がる白い半透明の覆いを重ね、
+ * 同じ写真が、うっすら見えるようにする。固定背景でないときは、そのまま表示する。
+ * @param props.fixedBackground 固定背景か。
+ * @param props.hasPhotos 写真が登録されているか(ないときは、覆いを白一色にする)。
+ * @param props.children 本文。
+ * @returns 本文。
+ */
+function TopPageBody({
+  fixedBackground,
+  hasPhotos,
+  children,
+}: {
+  fixedBackground: boolean;
+  hasPhotos: boolean;
+  children: React.ReactNode;
+}) {
+  if (!fixedBackground) {
+    return <>{children}</>;
+  }
+
+  return (
+    <div
+      className={`top-hero-bleed -mb-12 pb-12 sm:-mb-16 sm:pb-16 ${
+        hasPhotos ? TOP_HERO_BODY_OVERLAY_CLASS : "bg-white"
+      }`}
+    >
+      {/* 画面の端まで広げた覆いの中で、本文は、これまでと同じ幅・余白に戻す */}
+      <div className="mx-auto w-full max-w-5xl px-5 sm:px-6 lg:px-8">{children}</div>
     </div>
   );
 }
@@ -261,7 +333,7 @@ function StaffSummarySection({
         <div className="flex justify-end">
           <Link
             href="/staff#top"
-            className="inline-flex items-center justify-center border border-neutral-900 px-5 py-3 text-sm font-bold text-neutral-900 transition hover:bg-neutral-900 hover:text-white"
+            className="inline-flex items-center justify-center bg-green-700 px-5 py-3 text-sm font-bold text-white transition hover:bg-green-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-800"
           >
             詳しくみる
             <span className="ml-2" aria-hidden="true">
@@ -325,7 +397,7 @@ function TopSummarySection({
         <div className="flex justify-end">
           <Link
             href={href}
-            className="inline-flex items-center justify-center border border-neutral-900 px-5 py-3 text-sm font-bold text-neutral-900 transition hover:bg-neutral-900 hover:text-white"
+            className="inline-flex items-center justify-center bg-green-700 px-5 py-3 text-sm font-bold text-white transition hover:bg-green-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-800"
           >
             詳しくみる
             <span className="ml-2" aria-hidden="true">

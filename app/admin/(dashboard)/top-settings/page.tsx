@@ -7,6 +7,8 @@ import {
   findPageContentsByPageKey, // 【追加】指定ページの文章・画像データを取得するRepository関数
   toContentMap, // 【追加】文章データの配列を、ブロック名で引ける辞書へ変換する関数
 } from "@/lib/repositories/page-content";
+import { HeroImageSettings } from "./HeroImageSettings"; // 【追加】メインビジュアル写真の設定Component
+import { findTopHeroImages } from "@/lib/repositories/top-hero"; // 【追加】メインビジュアル写真を取得する関数
 import { TopSummaryImageSettings } from "./TopSummaryImageSettings"; // 【追加】トップページ要約写真の設定Component
 import { requireWebsiteAdmin } from "@/lib/auth/admin"; // 【追加】HP管理者かを確認する関数(未ログインはログイン画面へ、非管理者は404)
 
@@ -38,6 +40,7 @@ export default async function AdminTopSettingsPage({
 const contents = await findPageContentsByPageKey("TOP"); // 【追加】トップページの文章・画像データを取得する関数
 
   const contentMap = toContentMap(contents); // 【追加】配列をブロック名の辞書へ変換する関数
+  const heroImages = await findTopHeroImages(); // 【追加】メインビジュアル写真(表示順)
 
 const toastMessage =
   params.deleted === "1"
@@ -68,7 +71,7 @@ const toastVariant = params.error === "1" ? "error" : "success";
         </h1>
 
         <p className="mt-3 leading-8 text-neutral-600">
-  トップページに表示する要約写真を管理します。
+  トップページのメインビジュアル写真と、要約写真を管理します。
   文章は「サイト内文章設定」から編集できます。
   月別練習計画PDFは「月別練習計画設定」から管理できます。
 </p>
@@ -94,6 +97,7 @@ const toastVariant = params.error === "1" ? "error" : "success";
 
 
 <section>
+  <HeroImageSettings initialImages={heroImages} /* 【追加】メインビジュアル写真の設定Component */ />
 
   <TopSummaryImageSettings contentMap={contentMap} /* 【追加】要約写真の設定Component */ />
 </section>

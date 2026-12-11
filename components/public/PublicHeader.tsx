@@ -20,6 +20,7 @@ export function PublicHeader() {
             href="/explore#top"
             className="text-center text-sm font-black leading-tight tracking-widest transition hover:opacity-80"
             aria-label="トップページへ移動"
+            data-header-logo="" /* 【追加】ロゴオープニングの到着先の印 */
           >
               <Image
                src="/images/logo.png"

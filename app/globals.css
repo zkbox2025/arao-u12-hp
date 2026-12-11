@@ -15,3 +15,93 @@ body {
 section[id] {
   scroll-margin-top: 96px;
 }
+
+/* 【追加】公開トップページのメインビジュアル(縦横比・位置の値は、constants/top-hero.ts を元にCSS変数で渡す) */
+.top-hero-bleed {
+  width: 100vw;
+  margin-left: calc(50% - 50vw); /* 親の幅(中央寄せの枠)を抜けて、画面の端まで広げる */
+}
+
+.top-hero-frame {
+  position: relative;
+  aspect-ratio: var(--hero-aspect-m);
+}
+
+.top-hero-img {
+  object-fit: cover;
+  object-position: var(--hero-pos-m);
+}
+
+@media (min-width: 768px) {
+  .top-hero-frame {
+    aspect-ratio: var(--hero-aspect-d);
+  }
+
+  .top-hero-img {
+    object-position: var(--hero-pos-d);
+  }
+}
+
+
+/* 【追加】ロゴオープニング(再生するときだけ、判定スクリプトが data-state="playing" を付けて表示する) */
+.top-opening-overlay {
+  --opening-logo-size: clamp(150px, 18vw, 240px); /* 開始時のロゴの大きさ(スマホ150px程度) */
+  --opening-logo-half: calc(var(--opening-logo-size) / 2);
+  display: none; /* 既定は非表示(再生しないときに、一瞬も表示されない) */
+  position: fixed;
+  inset: 0;
+  z-index: 10000; /* ヘッダー(9000)・メニューボタン(9999)より前面 */
+  background-color: var(--color-green-700); /* ヘッダーと同じ緑 */
+}
+
+.top-opening-overlay[data-state="playing"] {
+  display: block;
+  /* JavaScriptが動かなかった場合の保険: 演出の全体(約3.2秒)より後に、必ず消えて、操作を妨げない */
+  animation: top-opening-failsafe 0.3s ease var(--opening-failsafe-delay, 6s) forwards; /* 待ち時間は、演出の時間(constants)から渡す */
+}
+
+@keyframes top-opening-failsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+
+/* 【追加】公開トップページのスクロールリビール(フェードアップ)。位置の移動と透明度だけを変え、配置・高さは変えない */
+[data-reveal="pending"] {
+  opacity: 0;
+  transform: translateY(24px);
+}
+
+/* JavaScriptが動かなかった場合の保険: JavaScriptが動き始めると data-reveal-armed が付き、この保険は働かない */
+[data-reveal="pending"]:not([data-reveal-armed]) {
+  animation: reveal-failsafe 0.01s linear 4s forwards;
+}
+
+[data-reveal="shown"] {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+}
+
+[data-reveal="shown"][data-reveal-instant] {
+  transition: none; /* すぐ表示する(ページ内リンク・動きを減らす設定など) */
+}
+
+@keyframes reveal-failsafe {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
