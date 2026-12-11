@@ -306,6 +306,7 @@ export function HeroImageSettings({ initialImages }: Props) {
         <p className="mt-2 text-sm leading-7 text-neutral-600">
           トップページの上部で、自動で切り替わる背景写真です。最大{TOP_HERO_MAX_IMAGES}枚まで登録できます。
           ここでの操作は、「保存」を押すまで、公開ページに反映されません。
+          スマホを縦向きにして撮った写真(縦:横＝16：9)で投稿すると、ちょうどよくきれいに写ります。
         </p>
         <p className="mt-1 text-xs leading-6 text-neutral-500">
           対応形式: {TOP_HERO_ALLOWED_LABEL}(1枚{TOP_HERO_MAX_FILE_SIZE / 1024 / 1024}MBまで)
@@ -519,10 +520,25 @@ type FocalProps = {
  */
 function FocalEditor({ item, device, onDeviceChange, focal, disabled, onFocalChange }: FocalProps) {
   const draggingRef = useRef(false); // なぞっている最中か
+  const [naturalSize, setNaturalSize] = useState<{ width: number; height: number } | null>(null); // 【追加】写真の元の大きさ(表示範囲の計算用)
   const xId = useId();
   const yId = useId();
   // 公開画面と同じ縦横比(固定背景のときは、画面全体に写真が表示されるので、画面の形)
   const previewAspect = TOP_HERO_FIXED_BACKGROUND ? TOP_HERO_BACKGROUND_PREVIEW_ASPECT : TOP_HERO_ASPECT;
+
+  /** 【追加】調整中の端末の、表示枠の縦横比(横÷縦)。例: "9 / 16" → 0.5625 */
+  const [frameW, frameH] = previewAspect[device].split("/").map((value) => Number(value.trim())); // 枠の横・縦の比
+  const frameRatio = frameW / frameH; // 枠の縦横比
+  const imageRatio = naturalSize ? naturalSize.width / naturalSize.height : null; // 写真の縦横比
+  // 【追加】公開画面で見える範囲(写真全体に対する割合)。写真が枠より横長なら左右が、縦長なら上下が切り取られる
+  const visible =
+    imageRatio === null
+      ? null
+      : imageRatio > frameRatio
+        ? { widthRate: frameRatio / imageRatio, heightRate: 1 }
+        : { widthRate: 1, heightRate: imageRatio / frameRatio };
+  const canMoveX = visible !== null && visible.widthRate < 0.995; // 【追加】左右に動かせるか
+  const canMoveY = visible !== null && visible.heightRate < 0.995; // 【追加】上下に動かせるか
 
   /**
    * 押した位置から、中心の位置(%)を求める。
@@ -555,7 +571,22 @@ function FocalEditor({ item, device, onDeviceChange, focal, disabled, onFocalCha
       </div>
       <p className="text-xs leading-6 text-neutral-600">
         下の写真の「見せたい場所」を押す(または、なぞる)と、その場所が中心に来るように表示されます。
+        明るく見えている四角が、公開ページで表示される範囲です。
       </p>
+      {/* 【追加】動かせない向きがあるときの説明 */}
+      {visible !== null && !canMoveX && !canMoveY ? (
+        <p className="text-xs leading-6 text-amber-700">
+          この写真は、{device === "mobile" ? "スマホ" : "PC"}の表示枠とほぼ同じ形のため、位置を変えても見え方は変わりません。
+        </p>
+      ) : visible !== null && !canMoveX ? (
+        <p className="text-xs leading-6 text-amber-700">
+          この写真は、{device === "mobile" ? "スマホ" : "PC"}では、左右には動かせません(上下だけ変わります)。
+        </p>
+      ) : visible !== null && !canMoveY ? (
+        <p className="text-xs leading-6 text-amber-700">
+          この写真は、{device === "mobile" ? "スマホ" : "PC"}では、上下には動かせません(左右だけ変わります)。
+        </p>
+      ) : null}
 
       <div
         className="relative max-w-md touch-none overflow-hidden rounded-lg border border-neutral-300 bg-neutral-200"
@@ -587,8 +618,27 @@ function FocalEditor({ item, device, onDeviceChange, focal, disabled, onFocalCha
           height={600}
           unoptimized
           draggable={false}
+          onLoad={(event) =>
+            setNaturalSize({
+              width: event.currentTarget.naturalWidth,
+              height: event.currentTarget.naturalHeight,
+            })
+          } // 【追加】写真の元の大きさを記録する
           className="block h-auto w-full select-none"
         />
+        {/* 【追加】公開ページで見える範囲(外側は暗くする) */}
+        {visible !== null ? (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute border-2 border-white shadow-[0_0_0_9999px_rgba(0,0,0,0.5)]"
+            style={{
+              width: `${visible.widthRate * 100}%`,
+              height: `${visible.heightRate * 100}%`,
+              left: `${(100 - visible.widthRate * 100) * (focal.x / 100)}%`,
+              top: `${(100 - visible.heightRate * 100) * (focal.y / 100)}%`,
+            }}
+          />
+        ) : null}
         <span
           aria-hidden="true"
           className="pointer-events-none absolute h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-green-600/70 shadow-[0_0_0_2px_rgba(0,0,0,0.5)]"
@@ -607,7 +657,7 @@ function FocalEditor({ item, device, onDeviceChange, focal, disabled, onFocalCha
             min={0}
             max={100}
             value={focal.x}
-            disabled={disabled}
+            disabled={disabled || !canMoveX}
             onChange={(event) => onFocalChange({ x: Number(event.target.value), y: focal.y })}
             className="mt-1 w-full"
           />
@@ -622,7 +672,7 @@ function FocalEditor({ item, device, onDeviceChange, focal, disabled, onFocalCha
             min={0}
             max={100}
             value={focal.y}
-            disabled={disabled}
+            disabled={disabled || !canMoveY}
             onChange={(event) => onFocalChange({ x: focal.x, y: Number(event.target.value) })}
             className="mt-1 w-full"
           />
