@@ -181,12 +181,12 @@ export function TopHeroVisual({ clubNameLines, images, fixedBackground = false }
     </button>
   ) : null;
 
-  /** クラブ名(写真に焼き込まず、独立した文字として常時表示) */
+  /** クラブ名(写真に焼き込まず、独立した文字として常時表示。【修正】写真枠の上部中央に配置し、写真が切り替わっても同じ位置) */
   const clubName = (
-    <div className="absolute inset-0 flex items-center justify-center px-6">
+    <div className="absolute inset-0 flex items-start justify-center px-4 pt-5 sm:pt-8">
       <h1
         id="top-hero-title"
-        className="text-center text-2xl font-black leading-tight tracking-widest text-white [text-shadow:0_2px_12px_rgba(0,0,0,0.5)] sm:text-4xl lg:text-5xl"
+        className="text-center text-xl font-black leading-tight tracking-widest min-[360px]:text-2xl text-white [text-shadow:0_2px_12px_rgba(0,0,0,0.5)] sm:text-4xl lg:text-5xl"
       >
         {clubNameLines.map((line, index) => (
           <span key={line} className="block">
