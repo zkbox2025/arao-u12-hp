@@ -72,9 +72,11 @@ describe("保存内容の検証", () => {
     expect(validateHeroDrafts([])).toEqual({ success: true, drafts: [] });
   });
 
-  it("6枚以上は、断る", () => {
-    const many = Array.from({ length: 6 }, (_, index) =>
-      draft({ imagePath: `page-content/TOP/HERO_VISUAL/123e4567-e89b-42d3-a456-42661417400${index}.jpg` }),
+  it("11枚以上は、断る", () => {
+    const many = Array.from({ length: 11 }, (_, index) =>
+      draft({
+        imagePath: `page-content/TOP/HERO_VISUAL/123e4567-e89b-42d3-a456-4266141740${String(index).padStart(2, "0")}.jpg`,
+      }),
     );
     expect(validateHeroDrafts(many).success).toBe(false);
   });

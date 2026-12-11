@@ -2,7 +2,7 @@
 // 公開トップページのメインビジュアルの共通ルール(公開画面と管理画面のプレビューで共有する)
 
 /** 登録できる写真の最大枚数。 */
-export const TOP_HERO_MAX_IMAGES = 5;
+export const TOP_HERO_MAX_IMAGES = 10;
 
 /** 写真1枚の容量の上限(バイト)。既存の画像の上限と同じ。 */
 export const TOP_HERO_MAX_FILE_SIZE = 5 * 1024 * 1024;

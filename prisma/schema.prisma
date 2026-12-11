@@ -55,7 +55,7 @@ model PageContent {
   @@unique([pageKey, blockKey]) // 1ページ内に、同じブロックが重複しないように
 }
 
-//【追加】HPのトップページのメインビジュアル写真(最大5枚。表示順はsortOrder)
+//【追加】HPのトップページのメインビジュアル写真(最大10枚。表示順はsortOrder)
 model TopHeroImage {
   id        String   @id @default(uuid())
   createdAt DateTime @default(now())
