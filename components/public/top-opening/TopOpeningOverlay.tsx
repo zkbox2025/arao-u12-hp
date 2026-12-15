@@ -84,7 +84,7 @@ export function TopOpeningOverlay() {
     const start = logo.getBoundingClientRect(); // 開始時のロゴの位置・大きさ
     const target = headerLogo?.getBoundingClientRect(); // 到着先(ヘッダーのロゴ)の位置・大きさ
 
-    if (!target || target.width === 0 || start.width === 0) {
+    if (!target || target.height === 0 || start.height === 0) {
       // 到着先を測れないときは、移動せず、覆いだけを消す(本文が隠れたままにしない)
       const fade = root.animate([{ opacity: 1 }, { opacity: 0 }], {
         delay: TOP_OPENING_HOLD_MS,
@@ -98,7 +98,8 @@ export function TopOpeningOverlay() {
 
     const dx = target.left + target.width / 2 - (start.left + start.width / 2); // 中心の移動量(横)
     const dy = target.top + target.height / 2 - (start.top + start.height / 2); // 中心の移動量(縦)
-    const scale = target.width / start.width; // 縮小率
+    // 【修正】縮小率は高さで求める。ヘッダーの画像は、読み込み前だと幅が正しくないことがある(高さはCSSで固定)
+    const scale = target.height / start.height; // 縮小率
 
     const move = logo.animate(
       [
