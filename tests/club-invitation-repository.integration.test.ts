@@ -334,7 +334,7 @@ describeDatabase("ClubInvitation Repository", () => {
   });
 
   it("期限到達でtokenを拒否し、EXPIRED後もINVITED Membershipを残して再発行できる", async () => {
-    const value = await prepare(), at = later(24 * 60 * 60_000);
+    const value = await prepare(), at = later(60 * 60_000); // 【修正】招待の期限(1時間)ちょうど
     expect(await repository.findUsableClubInvitationByTokenHash({
       clubId: value.owner.clubId, tokenHash: value.input.tokenHash, authenticatedUserId: value.verifiedAuthUser.id, now: at,
     })).toBeNull();

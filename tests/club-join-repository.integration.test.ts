@@ -391,7 +391,7 @@ describeDatabase("参加リンク・申請のRepository", () => { // DB結合テ
       const next = await repository.createClubJoinRequest({
         ...first.input,
         authUserId: randomUUID(),
-        now: later(DAY), // 確認の期限(24時間)ちょうど
+        now: later(60 * 60 * 1_000), // 【修正】確認の期限(1時間)ちょうど
       });
       expect(next.outcome).toBe("CREATED");
       const old = await db.clubJoinRequest.findUniqueOrThrow({ where: { id: first.id } });
@@ -485,7 +485,7 @@ describeDatabase("参加リンク・申請のRepository", () => { // DB結合テ
       );
     });
 
-    it("メール確認の期限後は、拒否し、数字を発行しない", async () => { // 24時間の期限
+    it("メール確認の期限後は、拒否し、数字を発行しない", async () => { // 【修正】1時間の期限
       const club = await createClub();
       const linkId = await createLink(club);
       const { id, input } = await createRequest(club, linkId);
@@ -493,7 +493,7 @@ describeDatabase("参加リンク・申請のRepository", () => { // DB結合テ
         await repository.confirmClubJoinRequestEmail({
           requestId: id,
           authUserId: input.authUserId,
-          now: later(DAY),
+          now: later(60 * 60 * 1_000), // 【修正】期限ちょうど / 基準日時から後の日時を作る関数
         }),
       ).toEqual({ outcome: "REJECTED", violation: "CONFIRMATION_EXPIRED" });
       const row = await db.clubJoinRequest.findUniqueOrThrow({ where: { id } });

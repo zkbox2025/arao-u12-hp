@@ -172,6 +172,7 @@ export function buildClubInvitationEmail(
     input.kind === "NEW_USER"
       ? "初回設定とクラブ参加へ進む"
       : "クラブ参加案内を開く";
+  const openSoon = "このリンクは、送信から1時間以内に開いてください。"; // 【追加】期限の案内
   const deadline =
     `招待の有効期限：${expiresAt}（${input.timeZone ?? "Asia/Tokyo"}）`;
 
@@ -187,6 +188,7 @@ export function buildClubInvitationEmail(
       linkLabel,
       url,
       "",
+      openSoon, // 【追加】期限の案内
       deadline,
       "この招待に心当たりがない場合は、このメールを破棄してください。",
     ].join("\n"),
@@ -196,6 +198,7 @@ export function buildClubInvitationEmail(
       `<p>${escapeHtml(clubName)}から、${escapeHtml(roleLabel)}として招待されています。</p>`,
       `<p>${escapeHtml(instructions)}</p>`,
       `<p><a href="${escapeHtml(url)}">${escapeHtml(linkLabel)}</a></p>`,
+      `<p><strong>${escapeHtml(openSoon)}</strong></p>`, // 【追加】HTMLの特殊文字を置き換える関数
       `<p>${escapeHtml(deadline)}</p>`,
       "<p>この招待に心当たりがない場合は、このメールを破棄してください。</p>",
     ].join("\n"),

@@ -54,6 +54,10 @@ export function ClubJoinApplyForm({ initialState }: Props) {
           ご確認ください。メールが届かない場合は、入力したメールアドレスを、ご確認のうえ、
           しばらくしてからもう一度お試しください。
         </p>
+        {/* 【追加】確認リンクの期限の案内 */}
+        <p className="text-sm font-bold leading-6 text-green-900">
+          確認メールのリンクは、1時間以内に開いてください。
+        </p>
       </div>
     );
   }

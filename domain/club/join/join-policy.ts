@@ -12,8 +12,11 @@ import type {
 /** 参加リンクの有効期間(発行から30日)。 */
 export const CLUB_JOIN_LINK_TTL_MILLISECONDS = 30 * 24 * 60 * 60 * 1_000;
 
-/** メール確認の期限(申請から24時間)。 */
-export const CLUB_JOIN_CONFIRMATION_TTL_MILLISECONDS = 24 * 60 * 60 * 1_000;
+/**
+ * 【修正】メール確認の期限(申請から1時間)。
+ * 認証サービス(Supabase)の確認リンクの期限(Email OTP Expiration = 3600秒)に合わせる。
+ */
+export const CLUB_JOIN_CONFIRMATION_TTL_MILLISECONDS = 60 * 60 * 1_000;
 
 /** 数字の有効期間(発行から7日)。 */
 export const CLUB_JOIN_CODE_TTL_MILLISECONDS = 7 * 24 * 60 * 60 * 1_000;
@@ -83,7 +86,7 @@ export function createClubJoinLinkExpiry(now: Date): Date {
 /**
  * メール確認の期限を作る。
  * @param now 申請の日時。
- * @returns 申請から24時間後の日時。
+ * @returns 【修正】申請から1時間後の日時。
  */
 export function createClubJoinConfirmationExpiry(now: Date): Date {
   return new Date(now.getTime() + CLUB_JOIN_CONFIRMATION_TTL_MILLISECONDS); // 日時を作る標準のDateコンストラクタ
