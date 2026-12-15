@@ -25,7 +25,7 @@ export function PublicHeader() {
               <Image
                src="/images/logo.png"
                alt="ARAO U-12 BASKETBALL CLUB"
-               width={120}
+               width={48} /* 【修正】実際の画像(正方形)と同じ比率にして、読み込み前も幅が変わらないようにする */
                height={48}
                priority
                className="h-12 w-auto"
