@@ -36,10 +36,10 @@ import {
 } from "@/src/application/club/account/get-add-to-home-screen-keys";
 
 import {
-  ClubAppBadgeSync,//【追加】アイコンの未読バッジを最新にするComponent
+  ClubAppBadgeSync,//アイコンの未読バッジを最新にするComponent
 } from "./_components/ClubAppBadgeSync";
 import {
-  ClubAppNoticeBanners,//【修正】ホーム画面への追加・通知の受け取りの案内の帯を、1つだけ選んで表示するComponent
+  ClubAppNoticeBanners,//ホーム画面への追加・通知の受け取りの案内の帯を、1つだけ選んで表示するComponent
 } from "./_components/ClubAppNoticeBanners";
 import {
   ClubFooter,

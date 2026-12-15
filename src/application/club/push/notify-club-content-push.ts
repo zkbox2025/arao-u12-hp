@@ -40,7 +40,7 @@ export type NotifyClubContentPushInput = {
 };
 
 /**
- * 通知の送信待ちを作る。対象は、公開対象の役割でACTIVEな所属を持ち、端末を登録している利用者(操作者を除く)。
+ * 通知の送信待ちの一覧を作る。対象は、公開対象の役割でACTIVEな所属を持ち、端末を登録している利用者(操作者を除く)。
  * 未読チェックの有無とは無関係。1回の操作・1端末につき1件だけ作る。
  * @param input 通知の入力
  * @returns 作った送信記録のID
@@ -120,7 +120,7 @@ export async function notifyClubContentPush(
   input: NotifyClubContentPushInput,
 ): Promise<void> {
   try {
-    const deliveryIds = await enqueueClubPushDeliveries(input); // 送信待ちを作る関数
+    const deliveryIds = await enqueueClubPushDeliveries(input); // 送信待ち一覧を作る関数
     if (deliveryIds.length === 0) {
       return;
     }

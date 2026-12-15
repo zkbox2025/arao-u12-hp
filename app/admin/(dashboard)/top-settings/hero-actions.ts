@@ -167,7 +167,7 @@ async function sweepStaleHeroUploads(keptPaths: Set<string>): Promise<void> {
     const now = Date.now();
     for (const file of files) {
       const isStale = file.createdAt !== null && now - file.createdAt.getTime() > STALE_UPLOAD_MS;
-      if (isStale && isHeroImagePath(file.path) && !keptPaths.has(file.path)) {
+      if (isStale && isHeroImagePath(file.path) && !keptPaths.has(file.path)) {//保存で使う画像ではない
         if (!(await isTopHeroImagePathInUse(file.path))) { // DBで使われていないことを再確認する
           await deletePageContentStorageImage(file.path);
         }

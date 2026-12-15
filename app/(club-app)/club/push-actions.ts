@@ -28,7 +28,7 @@ export async function registerPushSubscriptionAction(
   if (!result.ok) {
     return result;
   }
-  await writePushSubscriptionCookie(result.subscriptionId); // Cookie保存の関数
+  await writePushSubscriptionCookie(result.subscriptionId); // Cookie保存の関数（削除用）
   return { ok: true };
 }
 

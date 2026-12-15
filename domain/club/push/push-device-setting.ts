@@ -20,7 +20,7 @@ export function buildPushDeviceSettingKey(userKey: string): string {
 }
 
 /**
- * 保存してある意思を読む。未保存・壊れている・読めない場合はnull(自動復元しない側)。
+ * 保存してある意思を読む（過去にアプリ上で通知を許可しているか停止にしているかを確認する）。未保存・壊れている・読めない場合はnull(自動復元しない側)。
  * @param storage 保存先
  * @param userKey 利用者を識別するハッシュ
  * @returns 保存された意思、またはnull

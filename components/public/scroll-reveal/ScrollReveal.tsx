@@ -50,7 +50,7 @@ export function ScrollReveal({ children }: Props) {
     const navigation = performance.getEntriesByType("navigation")[0] as
       | PerformanceNavigationTiming
       | undefined; // ページの開き方
-    // ページ内リンク・履歴移動で途中の位置を開いたときは、その位置の内容を、すぐ読めるようにする
+    // URLに # が付いているか、ブラウザの「戻る・進む」操作で開かれた場合なら、instantMode を true にする
     const instantMode = window.location.hash !== "" || navigation?.type === "back_forward";
 
     let observer: IntersectionObserver | null = null; // 画面に入ったかの監視
@@ -98,8 +98,8 @@ export function ScrollReveal({ children }: Props) {
 
     return () => { // 画面を離れるとき・再実行のときの後始末
       observer?.disconnect(); // 監視の解除
-      element.removeEventListener("focusin", handleFocusIn);
-      window.removeEventListener(TOP_OPENING_DONE_EVENT, startObserving);
+      element.removeEventListener("focusin", handleFocusIn);//element につけていた "focusin"（要素内へキーボードやタップでフォーカスが入ったときの検知）イベントの登録を解除します。
+      window.removeEventListener(TOP_OPENING_DONE_EVENT, startObserving);//オープニング終了を待つために登録していたイベントリスナーを外します。
     };
   }, []);
 

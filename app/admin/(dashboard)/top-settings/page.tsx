@@ -4,8 +4,8 @@
 import Link from "next/link";
 import { ToastMessage } from "@/components/admin/ToastMessage"; // 【追加】完了・エラーの通知(トースト)を表示するComponent
 import {
-  findPageContentsByPageKey, // 【追加】指定ページの文章・画像データを取得するRepository関数
-  toContentMap, // 【追加】文章データの配列を、ブロック名で引ける辞書へ変換する関数
+  findPageContentsByPageKey, // 指定ページの文章・画像データを取得するRepository関数
+  toContentMap, // 文章データの配列を、ブロック名で引ける辞書へ変換する関数
 } from "@/lib/repositories/page-content";
 import { HeroImageSettings } from "./HeroImageSettings"; // 【追加】メインビジュアル写真の設定Component
 import { findTopHeroImages } from "@/lib/repositories/top-hero"; // 【追加】メインビジュアル写真を取得する関数
@@ -33,14 +33,14 @@ type AdminTopSettingsPageProps = {
 export default async function AdminTopSettingsPage({
   searchParams,
 }: AdminTopSettingsPageProps) {
-  await requireWebsiteAdmin(); // 【追加】データ取得より先にHP管理者かを確認する関数(失敗時は例外で中断)
+  await requireWebsiteAdmin(); // データ取得より先にHP管理者かを確認する関数(失敗時は例外で中断)
 
-  const params = await searchParams; // 【追加】Promise型のクエリを解決して取り出す
+  const params = await searchParams; // Promise型のクエリを解決して取り出す
 
-const contents = await findPageContentsByPageKey("TOP"); // 【追加】トップページの文章・画像データを取得する関数
+const contents = await findPageContentsByPageKey("TOP"); // トップページの文章・画像データを取得する関数
 
-  const contentMap = toContentMap(contents); // 【追加】配列をブロック名の辞書へ変換する関数
-  const heroImages = await findTopHeroImages(); // 【追加】メインビジュアル写真(表示順)
+  const contentMap = toContentMap(contents); // 配列をブロック名の辞書へ変換する関数
+  const heroImages = await findTopHeroImages(); // メインビジュアル写真(表示順)
 
 const toastMessage =
   params.deleted === "1"
