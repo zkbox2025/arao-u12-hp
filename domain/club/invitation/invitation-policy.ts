@@ -7,7 +7,10 @@ import type {
   ClubMembershipStatus,//"INVITED" | "ACTIVE" | "SUSPENDED" | "WITHDRAWN"
 } from "@/types/prisma";
 
-export const CLUB_INVITATION_TTL_MILLISECONDS = 24 * 60 * 60 * 1_000;//招待メールの有効期限（24時間）
+/**
+ * 【修正】招待の期限(1時間)。認証リンク側の期限(Email OTP Expiration = 3600秒)に合わせる。
+ */
+export const CLUB_INVITATION_TTL_MILLISECONDS = 60 * 60 * 1_000;//招待メールの有効期限（1時間）
 export const CLUB_INVITATION_RESEND_COOLDOWN_MILLISECONDS = 60 * 1_000;//再送できるようになるまでの待ち時間（連打防止）（１分）
 
 //クラブメンバーシップ招待メールの状態
@@ -78,13 +81,13 @@ function reject(
 }
 
 //招待メールの期限切れ日時を作成する関数
-//発行・再発行日時から24時間後を返す。入力のDateは変更しない。
+//【修正】発行・再発行日時から1時間後を返す。入力のDateは変更しない。
 export function buildClubInvitationExpiresAt(now: Date): Date {
   if (!isValidDate(now)) {
     throw new RangeError("招待の発行日時が正しくありません。");
   }
 
-  const expiresAt = new Date(//期限切れ日時を出す（現在の時刻に２４時間をたす）
+  const expiresAt = new Date(//期限切れ日時を出す（【修正】現在の時刻に1時間をたす）
     now.getTime() + CLUB_INVITATION_TTL_MILLISECONDS,
   );
 

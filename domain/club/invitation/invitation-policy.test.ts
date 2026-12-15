@@ -37,14 +37,14 @@ function buildInvitation(
 }
 
 describe("buildClubInvitationExpiresAt", () => {
-  it("発行日時から24時間後を返し、入力Dateを変更しない", () => {
+  it("【修正】発行日時から1時間後を返し、入力Dateを変更しない", () => {
     const now = new Date("2026-10-31T15:30:00.000Z");
     const original = now.getTime();
     const expiresAt = buildClubInvitationExpiresAt(now);
 
-    expect(expiresAt.toISOString()).toBe("2026-11-01T15:30:00.000Z");
+    expect(expiresAt.toISOString()).toBe("2026-10-31T16:30:00.000Z");
     expect(expiresAt.getTime() - original).toBe(CLUB_INVITATION_TTL_MILLISECONDS);
-    expect(CLUB_INVITATION_TTL_MILLISECONDS).toBe(86_400_000);
+    expect(CLUB_INVITATION_TTL_MILLISECONDS).toBe(3_600_000); // 【修正】1時間
     expect(now.getTime()).toBe(original);
     expect(expiresAt).not.toBe(now);
   });

@@ -31,6 +31,8 @@ describe("確認メールの本文", () => { // 宛先・リンク・エスケ�
     expect(email.subject).toBe("【ARAO U-12】メールアドレスの確認");
     expect(email.text).toContain(input.confirmationUrl);
     expect(email.text).toContain("確認の期限");
+    expect(email.text).toContain("1時間以内"); // 【追加】テキスト本文の期限の案内 / 部分一致の検証関数
+    expect(email.html).toContain("1時間以内"); // 【追加】HTML本文の期限の案内 / 部分一致の検証関数
     expect(email.html).toContain(`href="${input.confirmationUrl}"`);
   });
 

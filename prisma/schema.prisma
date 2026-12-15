@@ -502,7 +502,7 @@ model ClubJoinRequest {
 
   status ClubJoinRequestStatus @default(AWAITING_EMAIL_CONFIRMATION)
 
-  confirmationExpiresAt DateTime //メール確認の期限(申請から24時間)
+  confirmationExpiresAt DateTime //【修正】メール確認の期限(申請から1時間)
   emailConfirmedAt      DateTime? //メール確認の日時
 
   verificationCode String? //6桁の数字。照合用。承認待ちの間だけ。承認待ちの中で、クラブごとに重複しない(部分一意索引)

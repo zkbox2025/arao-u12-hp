@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest"; // テストの枠組み(説明�
 
 import {
   CLUB_JOIN_CODE_TTL_MILLISECONDS, // 数字の有効期間(7日)の定数
-  CLUB_JOIN_CONFIRMATION_TTL_MILLISECONDS, // メール確認の期限(24時間)の定数
+  CLUB_JOIN_CONFIRMATION_TTL_MILLISECONDS, // 【修正】メール確認の期限(1時間)の定数
   CLUB_JOIN_LINK_TTL_MILLISECONDS, // 参加リンクの有効期間(30日)の定数
   CLUB_JOIN_NAME_MAX_LENGTH, // 名前の文字数の上限の定数
   CLUB_JOIN_OPEN_REQUEST_LIMIT_PER_LINK, // 進行中の申請の上限(300)の定数
@@ -47,10 +47,10 @@ function request(overrides: Partial<ClubJoinRequestState>): ClubJoinRequestState
   };
 }
 
-describe("参加リンクの定数と期限", () => { // 決定した値(7日・30日・24時間・300件)の確認
+describe("参加リンクの定数と期限", () => { // 【修正】決定した値(7日・30日・1時間・300件)の確認
   it("決定した値を持つ", () => {
     expect(CLUB_JOIN_LINK_TTL_MILLISECONDS).toBe(30 * 24 * 60 * 60 * 1_000);
-    expect(CLUB_JOIN_CONFIRMATION_TTL_MILLISECONDS).toBe(24 * 60 * 60 * 1_000);
+    expect(CLUB_JOIN_CONFIRMATION_TTL_MILLISECONDS).toBe(60 * 60 * 1_000); // 【修正】1時間
     expect(CLUB_JOIN_CODE_TTL_MILLISECONDS).toBe(7 * 24 * 60 * 60 * 1_000);
     expect(CLUB_JOIN_OPEN_REQUEST_LIMIT_PER_LINK).toBe(300);
   });

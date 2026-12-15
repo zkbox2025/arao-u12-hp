@@ -88,17 +88,19 @@ export function buildClubJoinConfirmationEmail(input: {
   const deadline = `確認の期限:${formatClubDateTime(input.confirmationExpiresAt, input.timeZone)}(${input.timeZone})`; // 日時を表示にする関数
   const lead = "参加のお申し込みを受け付けました。次のリンクを開いて、メールアドレスを確認してください。";
   const linkLabel = "メールアドレスを確認する";
+  const openSoon = "このリンクは、申請から1時間以内に開いてください。"; // 【追加】期限の案内
   const notice =
     "このメールに心当たりがない場合は、リンクを開かずに、破棄してください。リンクを開いても、運営者の承認までは、クラブの情報は見られません。";
 
   return {
     to: normalizeEmail(input.email), // メールを正規化する関数
     subject: `【${clubName}】メールアドレスの確認`,
-    text: [`${name} 様`, "", lead, "", linkLabel, url, "", deadline, notice].join("\n"),
+    text: [`${name} 様`, "", lead, "", linkLabel, url, "", openSoon, deadline, notice].join("\n"), // 【修正】期限の案内を追加 / 配列を改行で連結する関数
     html: [
       `<p>${escapeHtml(name)} 様</p>`,
       `<p>${escapeHtml(lead)}</p>`,
       `<p><a href="${escapeHtml(url)}">${escapeHtml(linkLabel)}</a></p>`,
+      `<p><strong>${escapeHtml(openSoon)}</strong></p>`, // 【追加】HTMLの特殊文字を置き換える関数
       `<p>${escapeHtml(deadline)}</p>`,
       `<p>${escapeHtml(notice)}</p>`,
     ].join("\n"),
