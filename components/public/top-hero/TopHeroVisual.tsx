@@ -36,7 +36,7 @@ export type TopHeroVisualImage = {
 type Props = {
   clubNameLines: readonly string[]; // 中央に常時表示するクラブ名(行ごと。上の行から順に)
   images: TopHeroVisualImage[]; // 表示順の写真(0枚でもよい)
-  fixedBackground?: boolean; // 【追加】写真を、画面全体の固定背景にするか(falseなら、枠の中だけに表示する)
+  fixedBackground?: boolean; // 写真を、画面全体の固定背景にするか(falseなら、枠の中だけに表示する。値は constants/top-hero.ts の設定で決まり、スクロールでは変わらない)
 };
 
 /** 「動きを減らす」設定の変化を購読する。 */
@@ -181,7 +181,7 @@ export function TopHeroVisual({ clubNameLines, images, fixedBackground = false }
     </button>
   ) : null;
 
-  /** クラブ名(写真に焼き込まず、独立した文字として常時表示。【修正】写真枠の上部中央に配置し、写真が切り替わっても同じ位置) */
+  /** クラブ名(写真に焼き込まず、独立した文字として常時表示。写真枠の上部中央に配置し、写真が切り替わっても同じ位置) */
   const clubName = (
     <div className="absolute inset-0 flex items-start justify-center px-4 pt-5 sm:pt-8">
       <h1

@@ -31,7 +31,7 @@ export async function findTopHeroImages(): Promise<TopHeroImageView[]> {
 }
 
 /**
- * 保存内容で、写真の一覧を丸ごと置き換える(1つのトランザクション。途中で失敗したら、元のまま)。
+ * 保存内容で、写真の一覧を丸ごと置き換える(1つのトランザクション。途中で失敗したら、元のまま。保存前のデータを返す)。
  * @param drafts 検証済みの保存内容(表示順)。
  * @param urlOf パスから公開URLを作る関数。
  * @returns 置き換えの前にDBにあった画像のパス(保存成功後の削除の判断に使う)。

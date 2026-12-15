@@ -56,7 +56,7 @@ export function PushNotificationNotice({
     if (!storage) {
       return;
     }
-    if (writePushNoticeLastShownLoginKey(storage, userKey, loginKey)) { // 印を保存する関数
+    if (writePushNoticeLastShownLoginKey(storage, userKey, loginKey)) { // 印を保存する関数（印とはこのログイン中にすでに帯を表示したかどうかの判定のこと）
       queueMicrotask(() => setVisible(true)); // 非同期実行の標準関数 / 表示状態を更新する関数
     }
   }, [userKey, loginKey]);

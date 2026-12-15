@@ -48,7 +48,7 @@ type BannerKind = "NONE" | "ADD_TO_HOME_SCREEN" | "PUSH";
  */
 function detectStandalone(): boolean {
   const iosStandalone =
-    (navigator as Navigator & { standalone?: boolean }).standalone === true; // iOS独自のプロパティを読む型アサーション
+    (navigator as Navigator & { standalone?: boolean }).standalone === true; // iOS独自のプロパティを読む型アサーション（ホーム画面から開かれてるかを読み取る）
   return (
     iosStandalone ||
     window.matchMedia("(display-mode: standalone)").matches // 表示モード判定の標準メソッド

@@ -127,7 +127,7 @@ export async function deletePageContentStorageImage(
 }
 
 /**
- * 【追加】ストレージの公開URLを、パスから作る(クライアントから受け取ったURLは信用しない)。
+ * ストレージの公開URLを、パスから作る(クライアントから受け取ったURLは信用しない)。
  * @param imagePath ストレージ内のパス。
  * @returns 公開URL。
  */
@@ -137,7 +137,7 @@ export function getPageContentImagePublicUrl(imagePath: string): string {
 }
 
 /**
- * 【追加】ストレージにファイルがあるかを確認する(アップロード済みの未保存の画像の確認に使う)。
+ * ストレージにファイルがあるかを確認する(アップロード済みの未保存の画像の確認に使う)。
  * @param imagePath ストレージ内のパス。
  * @returns あればtrue。
  */
@@ -148,7 +148,7 @@ export async function pageContentImageExists(imagePath: string): Promise<boolean
 }
 
 /**
- * 【追加】指定したフォルダ直下のファイルの一覧(パスと作成日時)を返す(不要になった画像の整理に使う)。
+ * 指定したフォルダ直下のファイルの一覧(パスと作成日時)を返す(不要になった画像の整理に使う)。
  * @param folder フォルダのパス(末尾の/なし)。
  * @returns ファイルのパスと作成日時。
  */

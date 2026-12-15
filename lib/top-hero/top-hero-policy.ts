@@ -81,7 +81,7 @@ export function clampFocal(value: unknown): number {
 }
 
 /**
- * 画面から受け取った保存内容(未検証)を検証し、表示順のままの並びにする。
+ * 画面から受け取った保存内容(未検証)を検証し、表示順のままの並びにする（一つずつデータを検証する）
  * @param input JSONから復元した、未検証の値。
  * @returns 検証済みの並び。または固定メッセージ。
  */
@@ -105,10 +105,10 @@ export function validateHeroDrafts(input: unknown): HeroDraftsValidation {
     if (!isHeroImagePath(item.imagePath)) {
       return { success: false, message: "写真の情報が正しくありません。" };
     }
-    if (usedPaths.has(item.imagePath)) {
+    if (usedPaths.has(item.imagePath)) {//重複がないか確認する
       return { success: false, message: "同じ写真が重複しています。" };
     }
-    // 【修正】画像の説明は、任意(空なら、飾りの画像として扱う)
+    // 画像の説明は、任意(空なら、飾りの画像として扱う)
     if (imageAlt.length > TOP_HERO_ALT_MAX_LENGTH) {
       return {
         success: false,
@@ -116,7 +116,7 @@ export function validateHeroDrafts(input: unknown): HeroDraftsValidation {
       };
     }
 
-    usedPaths.add(item.imagePath);
+    usedPaths.add(item.imagePath);//重複チェックに加える
     drafts.push({
       imagePath: item.imagePath,
       imageAlt,

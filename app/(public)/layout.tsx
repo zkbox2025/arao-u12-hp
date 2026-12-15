@@ -3,7 +3,7 @@
 
 import { PublicHeader } from "@/components/public/PublicHeader";
 import { PublicFooter } from "@/components/public/PublicFooter";
-import { TopOpening } from "@/components/public/top-opening/TopOpening"; // 【追加】ロゴオープニング
+import { TopOpening } from "@/components/public/top-opening/TopOpening"; // ロゴオープニング
 
 type PublicLayoutProps = {
   children: React.ReactNode;
@@ -12,7 +12,7 @@ type PublicLayoutProps = {
 export default function PublicLayout({ children }: PublicLayoutProps) {
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip bg-white">
-      {/* 【追加】ロゴオープニング(トップページを新しく開いたときだけ再生。判定は画面表示前に行う) */}
+      {/* ロゴオープニング(トップページを新しく開いたときだけ再生。判定は画面表示前に行う) */}
       <TopOpening />
       <PublicHeader />
 

@@ -19,10 +19,10 @@ import {
   STAFF_TOP_SUMMARY_BODY_FALLBACK,
   STAFF_TOP_SUMMARY_TITLE_FALLBACK,
 } from "@/constants/staff/fallbacks";
-import { ScrollReveal } from "@/components/public/scroll-reveal/ScrollReveal"; // 【追加】セクションをフェードアップさせる枠
-import { findTopHeroImages } from "@/lib/repositories/top-hero"; // 【追加】メインビジュアル写真を取得する関数
-import { isAllowedHeroImageUrl } from "@/lib/top-hero/top-hero-policy"; // 【追加】公開してよい画像URLかを確認する関数
-import { TopHeroVisual } from "@/components/public/top-hero/TopHeroVisual"; // 【追加】メインビジュアル
+import { ScrollReveal } from "@/components/public/scroll-reveal/ScrollReveal"; // セクションをフェードアップさせる枠
+import { findTopHeroImages } from "@/lib/repositories/top-hero"; // メインビジュアル写真を取得する関数
+import { isAllowedHeroImageUrl } from "@/lib/top-hero/top-hero-policy"; // 公開してよい画像URLかを確認する関数
+import { TopHeroVisual } from "@/components/public/top-hero/TopHeroVisual"; // メインビジュアル
 import {
   TOP_HERO_BODY_OVERLAY_CLASS, // 【追加】本文に重ねる白い半透明の覆い(クラス)
   TOP_HERO_FIXED_BACKGROUND, // 【追加】写真を画面全体の固定背景にするか

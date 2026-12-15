@@ -19,26 +19,26 @@ export const TOP_HERO_ALT_MAX_LENGTH = 100;
 /** 写真の切り替え間隔(ミリ秒)。初期値は約5秒。 */
 export const TOP_HERO_INTERVAL_MS = 5000;
 
-/** クロスフェードの時間(ミリ秒)。当初の約1秒の1/4のスピード(約4秒)にした。 */
+/** クロスフェードの時間(ミリ秒)。約4秒。 */
 export const TOP_HERO_FADE_MS = 4000;
 
-/** 表示領域の縦横比(幅/高さ)。スマホ(768px未満)は縦長、PCは横長。 */
+/** ページ上部の写真枠(どの写真でも共通)の縦横比(幅/高さ)。スマホ(768px未満)は縦長、PCは横長。 */
 export const TOP_HERO_ASPECT = {
   mobile: "3 / 5",
   desktop: "12 / 7",
 } as const;
 
 /**
- * 【追加】写真を、公開トップページ全体の固定背景にするか。
+ * 写真を、公開トップページ全体の固定背景にするか。
  * true: 写真は画面に固定され、本文には白い半透明の覆いが重なる。
  * false: 変更前の表示(メインビジュアルの枠の中だけに、写真を表示する)に戻る。
  */
 export const TOP_HERO_FIXED_BACKGROUND = true;
 
-/** 【追加】固定背景のとき、本文に重ねる白い半透明の覆い(数字が大きいほど、写真が薄くなる)。 */
+/** 固定背景のとき、本文に重ねる白い半透明の覆い(数字が大きいほど、写真が薄くなる)。 */
 export const TOP_HERO_BODY_OVERLAY_CLASS = "bg-white/85";
 
-/** 【追加】固定背景のとき、管理画面のプレビューに使う縦横比(画面全体に写真が表示されるため、画面の形に近い値)。 */
+/** 固定背景のとき、管理画面のプレビューに使う縦横比(画面全体に写真が表示されるため、画面の形に近い値)。 */
 export const TOP_HERO_BACKGROUND_PREVIEW_ASPECT = {
   mobile: "9 / 16",
   desktop: "16 / 9",

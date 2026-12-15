@@ -16,7 +16,7 @@ section[id] {
   scroll-margin-top: 96px;
 }
 
-/* 【追加】公開トップページのメインビジュアル(縦横比・位置の値は、constants/top-hero.ts を元にCSS変数で渡す) */
+/* 公開トップページのメインビジュアル(縦横比・位置の値は、constants/top-hero.ts を元にCSS変数で渡す) */
 .top-hero-bleed {
   width: 100vw;
   margin-left: calc(50% - 50vw); /* 親の幅(中央寄せの枠)を抜けて、画面の端まで広げる */
@@ -43,7 +43,7 @@ section[id] {
 }
 
 
-/* 【追加】ロゴオープニング(再生するときだけ、判定スクリプトが data-state="playing" を付けて表示する) */
+/* ロゴオープニング(再生するときだけ、判定スクリプトが data-state="playing" を付けて表示する) */
 .top-opening-overlay {
   --opening-logo-size: clamp(150px, 18vw, 240px); /* 開始時のロゴの大きさ(スマホ150px程度) */
   --opening-logo-half: calc(var(--opening-logo-size) / 2);
@@ -69,7 +69,7 @@ section[id] {
 }
 
 
-/* 【追加】公開トップページのスクロールリビール(フェードアップ)。位置の移動と透明度だけを変え、配置・高さは変えない */
+/* 公開トップページのスクロールリビール(フェードアップ)。表示前の状態を示している（少し下の段階では透明な状態） */
 [data-reveal="pending"] {
   opacity: 0;
   transform: translateY(24px);
