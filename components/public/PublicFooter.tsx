@@ -7,8 +7,19 @@ import { FaInstagram } from "react-icons/fa";//インスタグラムのアイコ
 import { INSTAGRAM_URL } from "@/constants/publicNavigation";
 import { SITE_NAME } from "@/constants/site";
 import Image from "next/image";
+import type { ReactNode } from "react"; // 【追加】差し込む要素の型
 
-export function PublicFooter() {
+/** 【追加】フッターの入力。 */
+type PublicFooterProps = {
+  analyticsSettings?: ReactNode; // 【追加】「アクセス解析の設定」ボタン(計測が有効なときだけ渡される)
+};
+
+/**
+ * 【修正】公開ページのフッター。計測が有効なときだけ、アクセス解析の設定ボタンを並べる。
+ * @param props 解析の設定ボタン。
+ * @returns フッター。
+ */
+export function PublicFooter({ analyticsSettings }: PublicFooterProps) {
   return (
     <footer className="border-t border-neutral-200 bg-neutral-50">
       <div className="mx-auto max-w-5xl px-4 py-10">
@@ -54,6 +65,7 @@ export function PublicFooter() {
             >
               管理者ログイン
             </Link>
+            {analyticsSettings /* 【追加】計測が有効なときだけ、解析の設定ボタン */}
           </div>
         </div>
 

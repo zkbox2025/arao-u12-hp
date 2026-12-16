@@ -314,6 +314,34 @@ const envSchema =
             .optional(),
         ),
 
+      // 【追加】公開HPのGA4(既定は無効。有効にするときは3つとも設定する)
+      ANALYTICS_GA4_ENABLED:
+        z.preprocess(
+          emptyToUndefined,
+          z
+            .enum([
+              "true",
+              "false",
+            ])
+            .optional(),
+        ),
+
+      ANALYTICS_GA4_MEASUREMENT_ID:
+        z.preprocess(
+          emptyToUndefined,
+          z
+            .string()
+            .trim()
+            .regex(
+              /^G-[A-Z0-9]{6,12}$/,
+              "G-から始まる測定IDを設定してください。",
+            )
+            .optional(),
+        ),
+
+      ANALYTICS_ALLOWED_HOSTS:
+        optionalText,
+
       AXIOM_TOKEN:
         optionalText,
 
@@ -400,6 +428,29 @@ const envSchema =
           "AXIOM_TOKEN",
           "AXIOM_DATASET",
         );
+
+        // 【追加】GA4を有効にするときは、測定IDと許可ホストも必須
+        if (
+          env.ANALYTICS_GA4_ENABLED ===
+          "true"
+        ) {
+          for (
+            const name of
+            [
+              "ANALYTICS_GA4_MEASUREMENT_ID",
+              "ANALYTICS_ALLOWED_HOSTS",
+            ]
+          ) {
+            if (!env[name]) {
+              context.addIssue({
+                code: "custom",
+                path: [name],
+                message:
+                  "ANALYTICS_GA4_ENABLEDがtrueのときは必須です。",
+              });
+            }
+          }
+        }
 
         requireTogether(
           "WEBSITE_ADMIN_SEED_USER_ID",
